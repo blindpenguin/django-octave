@@ -3,7 +3,7 @@
 ## Setup
 
 ```bash
-uv sync
+uv sync --extra mcp   # the MCP server tests need the SDK; without it they are skipped
 uv run pytest
 uv run ruff check src tests
 uv run ruff format src tests

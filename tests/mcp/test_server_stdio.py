@@ -15,7 +15,9 @@ from pathlib import Path
 
 import pytest
 
-pytest.importorskip("mcp")
+# "mcp" alone would match the tests/mcp folder as a namespace package when the SDK is
+# not installed, so ask for a module only the SDK has.
+pytest.importorskip("mcp.server")
 
 import anyio  # noqa: E402
 

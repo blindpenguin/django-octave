@@ -17,7 +17,9 @@ from .helpers import E2E_ENABLED, SKIP_REASON, build_project, run
 
 pytestmark = [pytest.mark.e2e, pytest.mark.skipif(not E2E_ENABLED, reason=SKIP_REASON)]
 
-pytest.importorskip("mcp")
+# "mcp" alone would match the tests/mcp folder as a namespace package when the SDK is
+# not installed, so ask for a module only the SDK has.
+pytest.importorskip("mcp.server")
 
 from mcp import Client, StdioServerParameters  # noqa: E402
 

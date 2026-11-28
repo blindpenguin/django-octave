@@ -30,7 +30,8 @@ jobs:
           enable-cache: true
 
       - name: Sync dependencies
-        run: uv sync
+        # The mcp extra: the MCP server is a shipped feature and its tests need the SDK.
+        run: uv sync --extra mcp
 
       - name: Lint
         run: uv run ruff check src tests
@@ -63,7 +64,8 @@ jobs:
           enable-cache: true
 
       - name: Sync dependencies
-        run: uv sync
+        # The mcp extra: the MCP server is a shipped feature and its tests need the SDK.
+        run: uv sync --extra mcp
 
       - name: End-to-end (generated projects and Docker images)
         run: uv run pytest -q -m e2e
