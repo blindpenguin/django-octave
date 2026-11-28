@@ -1,0 +1,72 @@
+import { createI18n } from 'vue-i18n'
+import * as uiLocales from '@nuxt/ui/locale'
+
+{% for locale in locales %}
+import {{ locale.ident }} from './locales/{{ locale.code }}.json'
+{% endfor %}
+
+const STORAGE_KEY = 'locale'
+
+/** The languages of the app: `en` first or whichever was chosen first is the fallback. */
+export const locales: string[] = [{% for locale in locales %}'{{ locale.code }}'{% if not loop.last %}, {% endif %}{% endfor %}]
+
+function languageName(code: string): string {
+  const name = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code
+  return name.charAt(0).toLocaleUpperCase(code) + name.slice(1)
+}
+
+/** The languages as a picker needs them: the code and the name in its own language. */
+export const localeOptions = locales.map((code) => ({ code, name: languageName(code) }))
+
+function stored(): string | null {
+  try {
+    const code = localStorage.getItem(STORAGE_KEY)
+    return code && locales.includes(code) ? code : null
+  } catch {
+    return null
+  }
+}
+
+function fromBrowser(): string | null {
+  for (const language of navigator.languages ?? [navigator.language]) {
+    const exact = locales.find((code) => code.toLowerCase() === language.toLowerCase())
+    if (exact) return exact
+    const base = language.split('-')[0]?.toLowerCase()
+    const match = locales.find((code) => code.split('-')[0]?.toLowerCase() === base)
+    if (match) return match
+  }
+  return null
+}
+
+// Typed by the first language. The cast keeps a missing key in another language from failing the
+// build: vue-i18n falls back to the first language at run time.
+const messages = { {% for locale in locales %}'{{ locale.code }}': {{ locale.ident }}{% if not loop.last %}, {% endif %}{% endfor %} } as unknown as Record<string, typeof {{ locales[0].ident }}>
+
+export const i18n = createI18n({
+  legacy: false,
+  locale: stored() ?? fromBrowser() ?? '{{ locales[0].code }}',
+  fallbackLocale: '{{ locales[0].code }}',
+  messages,
+})
+
+/** Switches the language without a reload and remembers the choice in this browser. */
+export function setLocale(code: string) {
+  if (!locales.includes(code)) return
+  i18n.global.locale.value = code
+  try {
+    localStorage.setItem(STORAGE_KEY, code)
+  } catch {
+    /* the choice just is not remembered */
+  }
+  document.documentElement.lang = code
+}
+
+/** The Nuxt UI texts for a language: `pt-BR` uses `pt_br`, then `pt`, then English. */
+export function uiLocale(code: string): typeof uiLocales.en {
+  const all = uiLocales as unknown as Record<string, typeof uiLocales.en | undefined>
+  const exact = code.toLowerCase().replace('-', '_')
+  const base = code.split('-')[0]?.toLowerCase() ?? ''
+  return all[exact] ?? all[base] ?? uiLocales.en
+}
+
+document.documentElement.lang = i18n.global.locale.value

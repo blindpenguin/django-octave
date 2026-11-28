@@ -1,4 +1,4 @@
-<!-- django-octave:lib 2 -->
+<!-- django-octave:lib 3 -->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
@@ -16,7 +16,7 @@ const drawerOpen = ref(false)
 const start = ref<string | null>(null)
 const activeCount = computed(() => props.filters.filter(isFilterActive).length)
 const name = computed(() =>
-  activeCount.value ? t('filterActive', { count: activeCount.value }) : t('filter'),
+  activeCount.value ? t('list.filterActive', { count: activeCount.value }) : t('list.filter'),
 )
 
 function open(key: string | null = null) {
@@ -46,7 +46,7 @@ defineExpose({ open })
         color="neutral"
         variant="outline"
         icon="i-lucide-list-filter"
-        :label="t('filter')"
+        :label="t('list.filter')"
         :aria-label="name"
         @click="start = null"
       >
@@ -65,7 +65,7 @@ defineExpose({ open })
     </UPopover>
   </div>
   <div class="lg:hidden">
-    <UDrawer v-model:open="drawerOpen" :title="t('filter')">
+    <UDrawer v-model:open="drawerOpen" :title="t('list.filter')">
       <UButton
         color="neutral"
         variant="outline"

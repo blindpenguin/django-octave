@@ -18,6 +18,7 @@ runner = CliRunner()
 
 
 def _load() -> ModuleType:
+    sys.dont_write_bytecode = True  # never leave a __pycache__ in the template tree
     spec = importlib.util.spec_from_file_location(
         "octave_dev_script", DEV_SCRIPT_TEMPLATE
     )
@@ -324,3 +325,22 @@ def test_add_frontend_writes_a_missing_script_and_keeps_an_existing_one(
 def test_write_dev_script_reports_nothing_when_the_file_exists(tmp_path: Path) -> None:
     assert write_dev_script(tmp_path) == [tmp_path / "scripts" / "dev.py"]
     assert write_dev_script(tmp_path) == []
+
+
+def test_bytecode_in_the_template_tree_is_not_copied_into_a_new_project(
+    tmp_path: Path,
+) -> None:
+    stray = DEV_SCRIPT_TEMPLATE.parent / "__pycache__"
+    stray.mkdir(exist_ok=True)
+    (stray / "dev.cpython-314.pyc").write_bytes(b"\x00")
+    try:
+        root = _new(tmp_path, "--no-frontend")
+    finally:
+        (stray / "dev.cpython-314.pyc").unlink()
+        stray.rmdir()
+
+    assert (root / "scripts" / "dev.py").is_file()
+    assert (
+        not list(root.rglob("*.pyc"))
+        and not (root / "scripts" / "__pycache__").exists()
+    )

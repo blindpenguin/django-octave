@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -70,7 +71,14 @@ def test_render_crud_pages(tmp_path: Path) -> None:
     )
     assert "collection: '/api/recipes/'" in config
     assert "collection: '/api/categories/'" in config  # the FK relation
-    assert "label: 'Title'" in config
+    assert "i18n: 'models.recipes'" in config
+    assert (
+        "label:" not in config.split("filters:")[0]
+    )  # the texts are in the locale files
+    en = json.loads(
+        (root / "frontend" / "src" / "locales" / "en.json").read_text(encoding="utf-8")
+    )
+    assert en["models"]["recipes"]["fields"]["title"] == "Title"
     assert "export const config: CrudConfig" in config
     # The pages are thin: they use the shared library and hold no logic of their own.
     pages = {

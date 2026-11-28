@@ -1,4 +1,4 @@
-<!-- django-octave:lib 2 -->
+<!-- django-octave:lib 3 -->
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
 
@@ -30,8 +30,8 @@ onBeforeUnmount(() => clearTimeout(timer))
     v-model="search"
     type="search"
     icon="i-lucide-search"
-    :placeholder="t('searchPlaceholder')"
-    :aria-label="t('searchPlaceholder')"
+    :placeholder="t('list.searchPlaceholder')"
+    :aria-label="t('list.searchPlaceholder')"
     maxlength="100"
     class="w-full"
   />

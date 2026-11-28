@@ -1,9 +1,12 @@
+<script setup lang="ts">
+import { t } from '../lib/messages'
+</script>
+
 <template>
   <div class="space-y-2">
-    <h1 class="text-2xl font-semibold text-highlighted">Welcome</h1>
+    <h1 class="text-2xl font-semibold text-highlighted">{% raw %}{{ t('nav.welcome') }}{% endraw %}</h1>
     <p class="text-muted">
-      You are signed in. This is the authenticated home shell for
-      {{ project_name }} — extend it with your own pages and API calls.
+      {% raw %}{{ t('nav.welcomeText', { project: '{% endraw %}{{ project_name }}{% raw %}' }) }}{% endraw %}
     </p>
   </div>
 </template>

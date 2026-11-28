@@ -1,0 +1,72 @@
+{
+  "common": {
+    "yes": "Ja",
+    "no": "Nein",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "create": "Erstellen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "loading": "Lädt…",
+    "select": "Auswählen…",
+    "back": "Zurück",
+    "done": "Fertig"
+  },
+  "auth": {
+    "signIn": "Anmelden",
+    "createAccount": "Konto erstellen",
+    "register": "Registrieren",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "confirmPassword": "Passwort bestätigen",
+    "passwordsMismatch": "Die Passwörter stimmen nicht überein",
+    "loginFailed": "Anmeldung fehlgeschlagen",
+    "registerFailed": "Registrierung fehlgeschlagen",
+    "noAccount": "Noch kein Konto?",
+    "haveAccount": "Schon ein Konto?",
+    "useDjangoUser": "Melden Sie sich mit einem Django-Benutzer an (zum Beispiel über createsuperuser).",
+    "logOut": "Abmelden",
+    "account": "Konto"
+  },
+  "nav": {
+    "home": "Start",
+    "welcome": "Willkommen",
+    "welcomeText": "Sie sind angemeldet. Das ist die Startseite des angemeldeten Bereichs von {project}. Erweitern Sie sie um eigene Seiten und API-Aufrufe.",
+    "language": "Sprache"
+  },
+  "list": {
+    "new": "Neu",
+    "loading": "Lädt…",
+    "empty": "Noch keine Einträge für {name}. Mit „Neu“ legen Sie den ersten an.",
+    "noMatches": "Keine Treffer für Suche und Filter.",
+    "searchPlaceholder": "Suchen",
+    "filter": "Filter",
+    "filterActive": "Filter ({count} aktiv)",
+    "filterBy": "Filtern nach …",
+    "noFilters": "Alle Filter sind in Verwendung.",
+    "sortBy": "Sortierung: {name}",
+    "sortDefault": "Standard",
+    "edit": "Filter {name} bearbeiten",
+    "remove": "Filter {name} entfernen",
+    "clear": "Filter zurücksetzen",
+    "back": "Zurück",
+    "done": "Fertig",
+    "search": "Suchen …",
+    "moreResults": "{count} weitere. Tippen Sie, um die Liste einzugrenzen.",
+    "shown": "{shown} von {total} angezeigt",
+    "loadMore": "Mehr laden",
+    "loadFailed": "Laden fehlgeschlagen",
+    "sortAsc": "{field} (A–Z)",
+    "sortDesc": "{field} (Z–A)"
+  },
+  "crud": {
+    "new": "Neu: {name}",
+    "edit": "{name} bearbeiten",
+    "detail": "{name}: Details",
+    "deleteConfirm": "Diesen Eintrag ({name}) löschen? Das kann nicht rückgängig gemacht werden.",
+    "select": "Auswählen …",
+    "loadFailed": "Laden fehlgeschlagen",
+    "saveFailed": "Speichern fehlgeschlagen",
+    "deleteFailed": "Löschen fehlgeschlagen"
+  }
+}

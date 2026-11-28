@@ -4,27 +4,31 @@ import { useRoute, useRouter } from 'vue-router'
 import type { DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
 
 import { getUserEmail, logout } from '../auth/useAuth'
+import LocaleSwitcher from '../lib/LocaleSwitcher.vue'
+import { has, t } from '../lib/messages'
 
 const route = useRoute()
 const router = useRouter()
 
-const userEmail = computed(() => getUserEmail() || 'Account')
+const userEmail = computed(() => getUserEmail() || t('auth.account'))
 
 const crudNavItems = [
   // --- django-octave crud nav begin ---
   // --- django-octave crud nav end ---
-] as NavigationMenuItem[]
+] as (NavigationMenuItem & { labelKey?: string })[]
 
 function pathActive(to: string): boolean {
   return route.path === to || route.path.startsWith(`${to}/`)
 }
 
 const navItems = computed<NavigationMenuItem[]>(() => [
-  { label: 'Home', icon: 'i-lucide-house', to: '/', exact: true },
+  { label: t('nav.home'), icon: 'i-lucide-house', to: '/', exact: true },
   ...crudNavItems.map((item) => {
     const to = typeof item.to === 'string' ? item.to : ''
     return {
       ...item,
+      // Prefer the translated name; `label` is the English fallback.
+      label: item.labelKey && has(item.labelKey) ? t(item.labelKey) : item.label,
       active: to ? pathActive(to) : item.active,
     }
   }),
@@ -33,7 +37,7 @@ const navItems = computed<NavigationMenuItem[]>(() => [
 const userMenuItems = computed<DropdownMenuItem[][]>(() => [
   [
     {
-      label: 'Log out',
+      label: t('auth.logOut'),
       icon: 'i-lucide-log-out',
       onSelect() {
         logout()
@@ -83,6 +87,7 @@ const userMenuItems = computed<DropdownMenuItem[][]>(() => [
             </ULink>
           </template>
           <template #right>
+            <LocaleSwitcher />
             <UDropdownMenu :items="userMenuItems">
               <UButton
                 color="neutral"

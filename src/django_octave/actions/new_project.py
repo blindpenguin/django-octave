@@ -15,6 +15,7 @@ from django_octave.actions.base import (
 from django_octave.celery_gen import setup_celery
 from django_octave.errors import EXPECTED_ERRORS
 from django_octave.frontend_gen import generate_crud_all, setup_frontend
+from django_octave.languages import parse_locales, untranslated
 from django_octave.options import DatabaseChoice, NewProjectOptions
 from django_octave.rendering.context import ProjectContext, normalize_slug
 from django_octave.rendering.next_steps import next_steps_markdown
@@ -54,6 +55,12 @@ class NewProjectArgs:
         default=False,
     )
     celery: bool = arg_field("Wire Celery + Redis after project create.", default=False)
+    locale: str = arg_field(
+        "Languages of the project, comma-separated (for example en,de). The first one "
+        "is the fallback. English and German come translated; any other language gets "
+        "English placeholder texts. Used for the frontend and Django's LANGUAGES.",
+        default="en",
+    )
 
 
 def project_dir(args: NewProjectArgs) -> Path:
@@ -73,6 +80,7 @@ def _later_steps(args: NewProjectArgs, ctx: ProjectContext) -> str:
         try:
             setup_frontend(
                 ctx.target_dir,
+                locales=parse_locales(args.locale),
                 include_register=args.register,
                 project_name=ctx.project_name,
                 project_slug_name=ctx.project_slug,
@@ -104,6 +112,7 @@ def run(args: NewProjectArgs) -> ActionOutcome:
         register=args.register,
         crud=args.crud,
         force=args.force,
+        locale=args.locale,
     )
     ctx = ProjectContext.from_options(options)
     report = render_project_report(ctx)
@@ -114,6 +123,13 @@ def run(args: NewProjectArgs) -> ActionOutcome:
             "files outside the generated tree were kept.",
         )
     failure = _later_steps(args, ctx)
+    placeholders = untranslated(parse_locales(args.locale)) if args.frontend else []
+    if placeholders:
+        warnings = (
+            *warnings,
+            f"No translation is bundled for {', '.join(placeholders)}: the texts in "
+            "frontend/src/locales/ are English placeholders to translate.",
+        )
     return ActionOutcome(
         title=f"Created `{ctx.project_slug}`",
         warnings=warnings,

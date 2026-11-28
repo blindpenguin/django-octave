@@ -1,4 +1,4 @@
-<!-- django-octave:lib 2 -->
+<!-- django-octave:lib 3 -->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
@@ -91,12 +91,12 @@ function onSelect(value: unknown) {
       v-if="!current"
       :groups="typeGroups"
       :input="false"
-      :placeholder="t('filterBy')"
-      :aria-label="t('filterBy')"
+      :placeholder="t('list.filterBy')"
+      :aria-label="t('list.filterBy')"
       class="min-h-0 flex-1"
     >
       <template #empty>
-        <p class="px-3 py-4 text-sm text-muted">{{ t('noFilters') }}</p>
+        <p class="px-3 py-4 text-sm text-muted">{{ t('list.noFilters') }}</p>
       </template>
     </UCommandPalette>
 
@@ -107,7 +107,7 @@ function onSelect(value: unknown) {
           variant="ghost"
           size="sm"
           icon="i-lucide-arrow-left"
-          :aria-label="t('back')"
+          :aria-label="t('list.back')"
           @click="step = null"
         />
         <UIcon name="i-lucide-list-filter" class="size-4 shrink-0 text-muted" aria-hidden="true" />
@@ -117,7 +117,7 @@ function onSelect(value: unknown) {
           size="sm"
           color="neutral"
           variant="link"
-          :label="t('done')"
+          :label="t('list.done')"
           @click="emit('close')"
         />
       </div>
@@ -126,7 +126,7 @@ function onSelect(value: unknown) {
         :model-value="selected"
         :multiple="current.kind === 'multi'"
         :groups="optionGroups"
-        :input="searchable ? { placeholder: t('search') } : false"
+        :input="searchable ? { placeholder: t('list.search') } : false"
         by="value"
         :aria-label="current.label"
         class="min-h-0 flex-1"
@@ -137,7 +137,7 @@ function onSelect(value: unknown) {
         class="border-t border-default px-3 py-2 text-xs text-muted"
         data-testid="filter-more"
       >
-        {{ t('moreResults', { count: visible.hidden }) }}
+        {{ t('list.moreResults', { count: visible.hidden }) }}
       </p>
     </template>
   </div>

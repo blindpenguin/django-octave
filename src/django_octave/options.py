@@ -26,3 +26,4 @@ class NewProjectOptions:
     register: bool
     crud: bool
     force: bool
+    locale: str = "en"

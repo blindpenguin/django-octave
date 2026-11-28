@@ -31,6 +31,7 @@ def resolve_new_project_options(
     register: bool | None,
     crud: bool | None,
     force: bool,
+    locale: str | None = None,
 ) -> NewProjectOptions:
     """Fill missing options via prompts when stdin is a TTY; else fail."""
     interactive = sys.stdin.isatty()
@@ -113,6 +114,17 @@ def resolve_new_project_options(
         register = False
         crud = False
 
+    if locale is None:
+        locale = (
+            Prompt.ask(
+                "Languages (comma-separated, the first is the fallback)",
+                default="en",
+                console=console,
+            )
+            if interactive and frontend
+            else "en"
+        )
+
     if missing:
         joined = ", ".join(missing)
         console.print(
@@ -139,4 +151,5 @@ def resolve_new_project_options(
         register=register,
         crud=crud,
         force=force,
+        locale=locale,
     )

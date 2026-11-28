@@ -6,11 +6,13 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from django_octave.languages import parse_locales
 from django_octave.options import DatabaseChoice, NewProjectOptions
 from django_octave.rendering import versions
 from django_octave.safe_names import validate_project_name
 
 _SLUG_RE = re.compile(r"[^a-z0-9_]+")
+_LANGUAGE_NAMES = {"en": "English", "de": "German"}
 
 
 def normalize_slug(name: str) -> str:
@@ -68,6 +70,9 @@ class ProjectContext:
     db_engine: str = ""
     db_url_example: str = ""
     include_db_service: bool = False
+    language_code: str = "en-us"
+    languages: list[tuple[str, str]] = field(default_factory=list)
+    """``LANGUAGES`` of the settings; empty for an English-only project."""
 
     @classmethod
     def from_options(cls, options: NewProjectOptions) -> ProjectContext:
@@ -76,6 +81,7 @@ class ProjectContext:
         )  # templates copy it into source files
         slug = normalize_slug(name)
         target = options.path.expanduser().resolve() / slug
+        locales = parse_locales(options.locale)  # refuses a bad code before any write
         packages = list(versions.ALWAYS_ON_DEPENDENCIES) + database_dependencies(
             options.database
         )
@@ -93,4 +99,8 @@ class ProjectContext:
             db_url_example=example_database_url(options.database, slug),
             include_db_service=options.docker
             and options.database is not DatabaseChoice.SQLITE,
+            language_code="en-us" if locales == ["en"] else locales[0],
+            languages=[]
+            if locales == ["en"]
+            else [(code, _LANGUAGE_NAMES.get(code, code)) for code in locales],
         )

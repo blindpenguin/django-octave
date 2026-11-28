@@ -1,0 +1,41 @@
+"""API messages follow Accept-Language. Copied into a generated project's tests/ and run there.
+
+The project was generated with ``--locale en,de``.
+"""
+
+from __future__ import annotations
+
+import pytest
+from django.core.cache import cache
+from rest_framework.test import APIClient
+
+from apps.users.models import User
+
+
+@pytest.fixture(autouse=True)
+def _reset_throttle_counters():
+    cache.clear()
+
+
+@pytest.fixture
+def client(db):
+    client = APIClient()
+    client.force_authenticate(user=User.objects.create_user("u@example.com", "pw-Secret-123"))
+    return client
+
+
+def _required_message(client, language: str) -> str:
+    response = client.post("/api/categories/", {}, format="json", HTTP_ACCEPT_LANGUAGE=language)
+    assert response.status_code == 400
+    return str(response.json()["name"][0])
+
+
+def test_the_required_field_message_is_english_by_default(client) -> None:
+    assert _required_message(client, "en") == "This field is required."
+
+
+def test_the_required_field_message_follows_the_language(client) -> None:
+    german = _required_message(client, "de")
+
+    assert german != "This field is required."
+    assert "erforderlich" in german.lower()

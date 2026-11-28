@@ -10,6 +10,10 @@
 │ --crud        --no-crud        <bool>  Generate Vue CRUD pages for all ModelViewSets (prompted   │
 │                                        if omitted).                                              │
 │ --force                        <bool>  Refresh frontend even if already present.                 │
+│ --locale                       <str>   Languages of the frontend, comma-separated, the first is  │
+│                                        the fallback (default: en; prompted when omitted).        │
+│                                        English and German come translated, other languages get   │
+│                                        English placeholders.                                     │
 │ --dry-run                      <bool>  Show what would change and write nothing.                 │
 │ --help                         <bool>  Show this message and exit.                               │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -1,18 +1,17 @@
-<!-- django-octave:lib 2 -->
+<!-- django-octave:lib 3 -->
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { computed } from 'vue'
 
 import { t } from './messages'
-import type { SortOption } from './types'
 
 // "Sort: Title (A to Z)" button with the sort options; the current one is checked.
-const props = defineProps<{ value: string; options: SortOption[] }>()
+const props = defineProps<{ value: string; options: { value: string; label: string }[] }>()
 const emit = defineEmits<{ update: [value: string] }>()
 
 const label = computed(() =>
-  t('sortBy', {
-    name: props.options.find((option) => option.value === props.value)?.label ?? t('sortDefault'),
+  t('list.sortBy', {
+    name: props.options.find((option) => option.value === props.value)?.label ?? t('list.sortDefault'),
   }),
 )
 const items = computed<DropdownMenuItem[]>(() =>

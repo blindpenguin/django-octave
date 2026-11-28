@@ -48,6 +48,8 @@ def _destination_name(template_rel: Path) -> str:
 
 def _should_skip(template_rel: Path, ctx: ProjectContext) -> bool:
     parts = template_rel.parts
+    if "__pycache__" in parts or template_rel.suffix == ".pyc":
+        return True  # bytecode that a test or a tool left in the template tree
     # Docker artifacts only when enabled.
     docker_files = {
         "Dockerfile.j2",

@@ -1,36 +1,15 @@
-// django-octave:lib 2
-// Every text of the list controls in one place (no Vue). Edit the wording here; a
-// translation layer can replace `messages` and keep `t`.
+// django-octave:lib 3
+// The texts of the app come from src/locales/*.json through vue-i18n. Components call `t`.
+import { i18n } from '../i18n'
 
-export const messages = {
-  new: 'New',
-  loading: 'Loading…',
-  empty: 'No {name} yet. Use New to create one.',
-  noMatches: 'Nothing matches the search and filters.',
-  searchPlaceholder: 'Search',
-  filter: 'Filter',
-  filterActive: 'Filter ({count} active)',
-  filterBy: 'Filter by…',
-  noFilters: 'All filters are in use.',
-  sortBy: 'Sort: {name}',
-  sortDefault: 'Default',
-  edit: 'Edit filter {name}',
-  remove: 'Remove filter {name}',
-  clear: 'Clear filters',
-  back: 'Back',
-  done: 'Done',
-  search: 'Search…',
-  moreResults: '{count} more. Type to narrow the list.',
-  shown: '{shown} of {total} shown',
-  loadMore: 'Load more',
-  loadFailed: 'Failed to load',
-} as const
+export type Params = Record<string, string | number>
 
-export type MessageKey = keyof typeof messages
+/** The text for a key in the current language, with `{name}` placeholders filled. */
+export function t(key: string, params: Params = {}): string {
+  return i18n.global.t(key, params)
+}
 
-/** The text for a key, with `{name}` placeholders filled from `params`. */
-export function t(key: MessageKey, params: Record<string, string | number> = {}): string {
-  return messages[key].replace(/\{(\w+)\}/g, (match, name: string) =>
-    name in params ? String(params[name]) : match,
-  )
+/** Whether a key exists in the current language or the fallback language. */
+export function has(key: string): boolean {
+  return i18n.global.te(key) || i18n.global.te(key, i18n.global.fallbackLocale.value as string)
 }

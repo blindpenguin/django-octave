@@ -1,11 +1,19 @@
-// django-octave:lib 2
+// django-octave:lib 3
 // The filter model of a list page and its pure rules (no Vue). Edit freely.
 
-import type { FilterConfig, FilterOption } from './types'
+import type { FilterConfig } from './types'
+
+/** An option as the panel shows it: its text is already in the current language. */
+export interface ResolvedOption {
+  value: string
+  label: string
+}
 
 /** A filter with its current value and the options the panel can offer. */
 export type FilterDefinition = Omit<FilterConfig, 'options' | 'relation'> & {
-  options: FilterOption[]
+  /** The filter's text in the current language (the label of its field). */
+  label: string
+  options: ResolvedOption[]
   /** The chosen option values: empty, one, or several. */
   value: string[]
 }
@@ -38,13 +46,13 @@ export function filterBadgeLabel(filter: FilterDefinition): string {
  * contains the term (ignoring case), up to the limit. `hidden` counts matches left out.
  */
 export function visibleFilterOptions(
-  options: FilterOption[],
+  options: ResolvedOption[],
   selected: string[],
   term: string,
   limit: number = FILTER_RESULT_LIMIT,
-): { options: FilterOption[]; hidden: number } {
+): { options: ResolvedOption[]; hidden: number } {
   const needle = term.trim().toLowerCase()
-  const matches = (option: FilterOption) => !needle || option.label.toLowerCase().includes(needle)
+  const matches = (option: ResolvedOption) => !needle || option.label.toLowerCase().includes(needle)
   const chosen = options.filter((option) => selected.includes(option.value))
   const others = options.filter((option) => !selected.includes(option.value) && matches(option))
   return { options: [...chosen, ...others.slice(0, limit)], hidden: Math.max(0, others.length - limit) }

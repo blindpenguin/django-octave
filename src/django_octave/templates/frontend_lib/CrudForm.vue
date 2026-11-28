@@ -1,9 +1,10 @@
-<!-- django-octave:lib 2 -->
+<!-- django-octave:lib 3 -->
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 
 import { ApiError } from '../api/client'
 import { fieldLabel } from './labels'
+import { t } from './messages'
 import type { CrudConfig, FieldConfig } from './types'
 import { type CrudRecord, type SelectOption, useCrudResource } from './useCrudResource'
 
@@ -63,7 +64,7 @@ onMounted(async () => {
       const item = await retrieve(props.id)
       for (const field of writable) values[field.name] = item[field.name]
     } catch (e) {
-      fail(e, 'Failed to load')
+      fail(e, t('crud.loadFailed'))
     } finally {
       loading.value = false
     }
@@ -79,7 +80,7 @@ async function onSubmit() {
       props.id != null ? await update(props.id, { ...values }) : await create({ ...values })
     emit('saved', saved)
   } catch (e) {
-    fail(e, 'Save failed')
+    fail(e, t('crud.saveFailed'))
   } finally {
     saving.value = false
   }
@@ -89,12 +90,12 @@ async function onSubmit() {
 <template>
   <div>
     <UAlert v-if="error" color="error" :title="error" class="mb-4" />
-    <div v-if="loading" class="text-muted">Loading…</div>
+    <div v-if="loading" class="text-muted">{{ t('common.loading') }}</div>
     <form v-else class="grid grid-cols-1 gap-4" @submit.prevent="onSubmit">
       <template v-for="field in writable" :key="field.name">
         <slot :name="`field-${field.name}`" :field="field" :values="values" :error="fieldErrors[field.name]">
           <UFormField
-            :label="fieldLabel(field)"
+            :label="fieldLabel(config, field)"
             :name="field.name"
             :error="fieldErrors[field.name]"
             :required="field.required"
@@ -112,7 +113,7 @@ async function onSubmit() {
               :items="selectOptions[field.name] ?? []"
               value-key="value"
               label-key="label"
-              placeholder="Select…"
+              :placeholder="t('crud.select')"
               class="w-full"
             />
             <UInput
@@ -126,8 +127,10 @@ async function onSubmit() {
       </template>
       <div class="flex gap-2">
         <slot name="actions" :saving="saving">
-          <UButton type="submit" :loading="saving">Save</UButton>
-          <UButton variant="ghost" type="button" @click="emit('cancel')">Cancel</UButton>
+          <UButton type="submit" :loading="saving">{{ t('common.save') }}</UButton>
+          <UButton variant="ghost" type="button" @click="emit('cancel')">{{
+            t('common.cancel')
+          }}</UButton>
         </slot>
       </div>
     </form>

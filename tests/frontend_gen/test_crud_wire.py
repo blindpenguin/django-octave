@@ -41,7 +41,10 @@ def test_wire_crud_injects_routes_and_nav(tmp_path: Path) -> None:
     )
     assert "crudNavItems" in layout
     assert "// --- django-octave crud nav begin ---" in layout
-    assert "{ label: 'Recipe', to: '/recipes' }," in layout
+    assert (
+        "{ label: 'Recipes', labelKey: 'models.recipes.plural', to: '/recipes' },"
+        in layout
+    )
 
     # Re-wire with second resource replaces block
     cat = ResourceSpec(
@@ -59,5 +62,5 @@ def test_wire_crud_injects_routes_and_nav(tmp_path: Path) -> None:
     layout = (frontend / "src" / "layouts" / "AppLayout.vue").read_text(
         encoding="utf-8"
     )
-    assert "{ label: 'Category', to: '/categories' }," in layout
-    assert layout.count("label: 'Recipe'") == 1
+    assert "labelKey: 'models.categories.plural', to: '/categories' }," in layout
+    assert layout.count("labelKey: 'models.recipes.plural'") == 1

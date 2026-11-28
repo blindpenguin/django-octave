@@ -1,0 +1,72 @@
+{
+  "common": {
+    "yes": "Yes",
+    "no": "No",
+    "save": "Save",
+    "cancel": "Cancel",
+    "create": "Create",
+    "edit": "Edit",
+    "delete": "Delete",
+    "loading": "Loading…",
+    "select": "Select…",
+    "back": "Back",
+    "done": "Done"
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "register": "Register",
+    "email": "Email",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "passwordsMismatch": "Passwords do not match",
+    "loginFailed": "Login failed",
+    "registerFailed": "Registration failed",
+    "noAccount": "No account?",
+    "haveAccount": "Already have an account?",
+    "useDjangoUser": "Use a Django user (for example via createsuperuser) to sign in.",
+    "logOut": "Log out",
+    "account": "Account"
+  },
+  "nav": {
+    "home": "Home",
+    "welcome": "Welcome",
+    "welcomeText": "You are signed in. This is the authenticated home shell for {project}. Extend it with your own pages and API calls.",
+    "language": "Language"
+  },
+  "list": {
+    "new": "New",
+    "loading": "Loading…",
+    "empty": "No {name} yet. Use New to create one.",
+    "noMatches": "Nothing matches the search and filters.",
+    "searchPlaceholder": "Search",
+    "filter": "Filter",
+    "filterActive": "Filter ({count} active)",
+    "filterBy": "Filter by…",
+    "noFilters": "All filters are in use.",
+    "sortBy": "Sort: {name}",
+    "sortDefault": "Default",
+    "edit": "Edit filter {name}",
+    "remove": "Remove filter {name}",
+    "clear": "Clear filters",
+    "back": "Back",
+    "done": "Done",
+    "search": "Search…",
+    "moreResults": "{count} more. Type to narrow the list.",
+    "shown": "{shown} of {total} shown",
+    "loadMore": "Load more",
+    "loadFailed": "Failed to load",
+    "sortAsc": "{field} (A to Z)",
+    "sortDesc": "{field} (Z to A)"
+  },
+  "crud": {
+    "new": "New {name}",
+    "edit": "Edit {name}",
+    "detail": "{name} detail",
+    "deleteConfirm": "Delete this {name}? This cannot be undone.",
+    "select": "Select…",
+    "loadFailed": "Failed to load",
+    "saveFailed": "Save failed",
+    "deleteFailed": "Delete failed"
+  }
+}

@@ -219,8 +219,8 @@ def test_the_config_lists_the_filters_with_their_api_parameters(tmp_path: Path) 
         in text.split("filters:")[1].split("search:")[0]
     )
     assert (
-        "options: [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }]"
-        in text
+        "options: [{ value: 'true', labelKey: 'common.yes' }, "
+        "{ value: 'false', labelKey: 'common.no' }]" in text
     )
     assert "key: 'title'" not in text.split("filters:")[1].split("search:")[0]
 
@@ -229,7 +229,7 @@ def test_the_config_has_search_and_both_sort_directions(tmp_path: Path) -> None:
     text = _config_text(tmp_path)
 
     assert "search: true" in text
-    assert "{ value: '-title', label: 'Title (Z to A)' }" in text
+    assert "{ value: '-title' }" in text  # the text comes from the locale files
 
 
 def test_a_viewset_without_lists_renders_a_config_without_controls(

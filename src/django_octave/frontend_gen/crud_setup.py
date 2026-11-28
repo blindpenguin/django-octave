@@ -30,6 +30,17 @@ def _frontend_dir(root: Path) -> Path:
     return root / "frontend"
 
 
+def _require_i18n(root: Path) -> None:
+    """Refuse a frontend from before translation support: the new pages need it."""
+    if not (_frontend_dir(root) / "src" / "i18n.ts").is_file():
+        raise CrudSetupError(
+            "This frontend has no src/i18n.ts, so it predates translation support and "
+            "the generated pages would not build. Refresh it with "
+            "`django-octave add-frontend --force --locale en` (CRUD pages are written "
+            "again with --crud), or add src/i18n.ts and src/locales/ by hand."
+        )
+
+
 def _ensure_user_fk_support(root: Path) -> None:
     """Wire ``/api/users/`` so User FK selects have a list endpoint."""
     if not (root / "apps" / "users").is_dir():
@@ -73,6 +84,7 @@ def generate_crud(
     root = root.resolve()
     if not frontend_configured(root):
         raise CrudSetupError("No frontend/ found. Run: django-octave add-frontend")
+    _require_i18n(root)
 
     _ensure_user_fk_support(root)
     spec = require_resource(root, app_name, model_name)
@@ -105,6 +117,7 @@ def generate_crud_all(
     root = root.resolve()
     if not frontend_configured(root):
         raise CrudSetupError("No frontend/ found. Run: django-octave add-frontend")
+    _require_i18n(root)
 
     _ensure_user_fk_support(root)
     written: list[Path] = []

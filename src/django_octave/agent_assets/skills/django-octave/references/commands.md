@@ -133,6 +133,7 @@ Writes files. Previews unless `dry_run` is false. `force=true` replaces what exi
 | `register` | boolean | no | `false` | Include signup page + registration API. |
 | `crud` | boolean | no | `false` | Generate Vue CRUD pages for all ModelViewSets. |
 | `force` | boolean | no | `false` | Refresh frontend even if already present. |
+| `locale` | string | no | `en` | Languages of the frontend, comma-separated (for example en,de). The first one is the fallback. English and German come translated; any other language gets English placeholder texts. |
 | `dry_run` | boolean | no | `true` | Preview only: report what would change without writing anything (default true). Pass false to write the files. |
 
 CLI: `django-octave add-frontend [OPTIONS]`
@@ -143,6 +144,7 @@ CLI: `django-octave add-frontend [OPTIONS]`
 | `--register`, `--no-register` | Include signup page + registration API (prompted if omitted). |
 | `--crud`, `--no-crud` | Generate Vue CRUD pages for all ModelViewSets (prompted if omitted). |
 | `--force` | Refresh frontend even if already present. |
+| `--locale` | Languages of the frontend, comma-separated, the first is the fallback (default: en; prompted when omitted). English and German come translated, other languages get English placeholders. |
 | `--dry-run` | Show what would change and write nothing. |
 
 ## `add_frontend_crud`
@@ -390,6 +392,7 @@ Writes files. Previews unless `dry_run` is false. `force=true` replaces what exi
 | `crud` | boolean | no | `false` | With frontend: generate Vue CRUD for all ModelViewSets. |
 | `force` | boolean | no | `false` | Generate into a non-empty directory: generated files are overwritten, everything else is kept. |
 | `celery` | boolean | no | `false` | Wire Celery + Redis after project create. |
+| `locale` | string | no | `en` | Languages of the project, comma-separated (for example en,de). The first one is the fallback. English and German come translated; any other language gets English placeholder texts. Used for the frontend and Django's LANGUAGES. |
 | `dry_run` | boolean | no | `true` | Preview only: report what would change without writing anything (default true). Pass false to write the files. |
 
 CLI: `django-octave new [OPTIONS] [name]`
@@ -405,5 +408,6 @@ CLI: `django-octave new [OPTIONS] [name]`
 | `--register`, `--no-register` | With --frontend: include signup page + registration API. |
 | `--crud`, `--no-crud` | With --frontend: generate Vue CRUD for all ModelViewSets. |
 | `--force` | Generate into a non-empty directory: generated files are overwritten, everything else is kept. |
+| `--locale` | Languages, comma-separated, the first is the fallback (default: en; prompted with --frontend when omitted). English and German come translated, other languages get English placeholders. |
 | `--celery`, `--no-celery` | Wire Celery + Redis after project create (default: off). |
 | `--dry-run` | Show what would change and write nothing. |

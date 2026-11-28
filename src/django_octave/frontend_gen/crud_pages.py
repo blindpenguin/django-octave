@@ -7,6 +7,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
 from django_octave.frontend_gen.crud_types import CrudField, ResourceSpec
+from django_octave.frontend_gen.locales import merge_model
 from django_octave.naming import humanize_field_label
 
 CRUD_TEMPLATES_ROOT = (
@@ -113,6 +114,8 @@ def render_crud_pages(
         env.get_template("models/config.ts.j2").render(ctx), encoding="utf-8"
     )
     written.append(config)
+    # The model's texts (name, plural, field labels) live in the locale files.
+    written.extend(merge_model(frontend_dir, spec, overwrite=force))
 
     page_dir.mkdir(parents=True, exist_ok=True)
     for dest_name, template_name in _PAGE_TEMPLATES:

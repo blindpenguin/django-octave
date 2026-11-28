@@ -1,4 +1,4 @@
-// django-octave:lib 2
+// django-octave:lib 3
 import { type Ref, ref, watch } from 'vue'
 
 import { t } from './messages'
@@ -20,7 +20,7 @@ export function useCrudList(collection: string, params: Ref<QueryParams>) {
   let nextPage = 2
 
   function fail(e: unknown) {
-    error.value = e instanceof Error ? e.message : t('loadFailed')
+    error.value = e instanceof Error ? e.message : t('list.loadFailed')
   }
 
   async function reload() {

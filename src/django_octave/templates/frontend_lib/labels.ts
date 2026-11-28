@@ -1,5 +1,6 @@
-// django-octave:lib 2
-import type { CrudConfig, FieldConfig } from './types'
+// django-octave:lib 3
+import { has, t } from './messages'
+import type { CrudConfig, FieldConfig, SortOption } from './types'
 
 type Row = Record<string, unknown>
 
@@ -20,7 +21,36 @@ export function secondaryText(row: Row, config: CrudConfig): string {
     .join(' · ')
 }
 
-/** The text shown for a field; the one place a translation layer can hook in. */
-export function fieldLabel(field: FieldConfig): string {
-  return field.label
+function modelText(config: CrudConfig, part: 'name' | 'plural'): string {
+  const key = `${config.i18n}.${part}`
+  return has(key) ? t(key) : config.route
+}
+
+/** The model's name in the current language, for example `Note`. */
+export function modelName(config: CrudConfig): string {
+  return modelText(config, 'name')
+}
+
+/** The model's plural name, for the list title and the sidebar. */
+export function modelPlural(config: CrudConfig): string {
+  return modelText(config, 'plural')
+}
+
+/** The label of a field by its name; a missing translation shows the field name. */
+export function fieldLabelByName(config: CrudConfig, name: string): string {
+  const key = `${config.i18n}.fields.${name}`
+  return has(key) ? t(key) : name
+}
+
+export function fieldLabel(config: CrudConfig, field: FieldConfig): string {
+  return fieldLabelByName(config, field.name)
+}
+
+/** The sort options with their texts: both directions of each ordering field. */
+export function sortOptions(config: CrudConfig): { value: string; label: string }[] {
+  return config.sorts.map((sort: SortOption) => {
+    const descending = sort.value.startsWith('-')
+    const field = fieldLabelByName(config, sort.value.replace(/^-/, ''))
+    return { value: sort.value, label: t(descending ? 'list.sortDesc' : 'list.sortAsc', { field }) }
+  })
 }

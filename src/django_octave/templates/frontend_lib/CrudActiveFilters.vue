@@ -1,4 +1,4 @@
-<!-- django-octave:lib 2 -->
+<!-- django-octave:lib 3 -->
 <script setup lang="ts">
 import { computed } from 'vue'
 
@@ -24,7 +24,7 @@ const active = computed(() =>
         color="neutral"
         variant="subtle"
         :label="item.label"
-        :aria-label="t('edit', { name: item.label })"
+        :aria-label="t('list.edit', { name: item.label })"
         class="min-w-0"
         :ui="{ label: 'truncate' }"
         @click="emit('edit', item.key)"
@@ -33,10 +33,10 @@ const active = computed(() =>
         color="neutral"
         variant="subtle"
         icon="i-lucide-x"
-        :aria-label="t('remove', { name: item.label })"
+        :aria-label="t('list.remove', { name: item.label })"
         @click="emit('remove', item.key)"
       />
     </UFieldGroup>
-    <UButton size="xs" color="neutral" variant="link" :label="t('clear')" @click="emit('clear')" />
+    <UButton size="xs" color="neutral" variant="link" :label="t('list.clear')" @click="emit('clear')" />
   </div>
 </template>

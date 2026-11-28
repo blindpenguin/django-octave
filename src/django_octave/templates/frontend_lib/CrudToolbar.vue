@@ -1,4 +1,4 @@
-<!-- django-octave:lib 2 -->
+<!-- django-octave:lib 3 -->
 <script setup lang="ts">
 import { ref } from 'vue'
 
@@ -6,7 +6,6 @@ import CrudFilterButton from './CrudFilterButton.vue'
 import CrudSearchInput from './CrudSearchInput.vue'
 import CrudSortButton from './CrudSortButton.vue'
 import type { FilterDefinition } from './filters'
-import type { SortOption } from './types'
 
 // One row above a list: search, "Filter" and "Sort". A control is left out when the model
 // has nothing for it.
@@ -14,7 +13,7 @@ defineProps<{
   search: boolean
   q: string
   filters: FilterDefinition[]
-  sorts: SortOption[]
+  sorts: { value: string; label: string }[]
   sort: string
 }>()
 const emit = defineEmits<{

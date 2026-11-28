@@ -1,12 +1,13 @@
-<!-- django-octave:lib 2 -->
+<!-- django-octave:lib 3 -->
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 
 import CrudActiveFilters from './CrudActiveFilters.vue'
 import CrudToolbar from './CrudToolbar.vue'
-import { recordLabel, secondaryText } from './labels'
+import { modelPlural, recordLabel, secondaryText, sortOptions } from './labels'
 import { t } from './messages'
-import type { CrudConfig, FilterOption } from './types'
+import type { ResolvedOption } from './filters'
+import type { CrudConfig } from './types'
 import { useCrudList } from './useCrudList'
 import { useCrudResource } from './useCrudResource'
 import { useListQuery } from './useListQuery'
@@ -19,7 +20,7 @@ const list = useCrudList(props.config.collection, query.apiParams)
 const { options } = useCrudResource(props.config.collection)
 
 // The values of a filter on a related collection are that collection's rows.
-const relationOptions = ref<Record<string, FilterOption[]>>({})
+const relationOptions = ref<Record<string, ResolvedOption[]>>({})
 onMounted(async () => {
   for (const filter of props.config.filters) {
     if (!filter.relation) continue
@@ -35,14 +36,8 @@ onMounted(async () => {
   }
 })
 
-const definitions = computed(() =>
-  query.definitions(
-    (key) =>
-      props.config.filters.find((filter) => filter.key === key)?.options ??
-      relationOptions.value[key] ??
-      [],
-  ),
-)
+const definitions = computed(() => query.definitions(relationOptions.value))
+const sorts = computed(() => sortOptions(props.config))
 
 const toolbar = ref<InstanceType<typeof CrudToolbar> | null>(null)
 
@@ -54,14 +49,14 @@ function setFilter(key: string, value: string[]) {
 <template>
   <div class="space-y-4 pb-20 lg:pb-0">
     <div class="flex items-center justify-between gap-2">
-      <h1 class="text-2xl font-semibold text-highlighted">{{ config.name }}</h1>
+      <h1 class="text-2xl font-semibold text-highlighted">{{ modelPlural(config) }}</h1>
       <slot name="actions">
-        <UButton icon="i-lucide-plus" class="hidden lg:inline-flex" :label="t('new')" @click="emit('create')" />
+        <UButton icon="i-lucide-plus" class="hidden lg:inline-flex" :label="t('list.new')" @click="emit('create')" />
         <UButton
           icon="i-lucide-plus"
           size="xl"
           class="fixed right-4 bottom-4 z-10 rounded-full shadow-lg lg:hidden"
-          :aria-label="t('new')"
+          :aria-label="t('list.new')"
           @click="emit('create')"
         />
       </slot>
@@ -73,7 +68,7 @@ function setFilter(key: string, value: string[]) {
         :search="config.search"
         :q="query.q.value"
         :filters="definitions"
-        :sorts="config.sorts"
+        :sorts="sorts"
         :sort="query.sort.value"
         @update:q="query.update({ q: $event })"
         @update:filter="setFilter"
@@ -93,11 +88,11 @@ function setFilter(key: string, value: string[]) {
     <UAlert v-if="list.error.value" color="error" :title="list.error.value" />
 
     <div v-if="list.loading.value && !list.items.value.length" class="px-1 py-3 text-muted">
-      {{ t('loading') }}
+      {{ t('list.loading') }}
     </div>
     <slot v-else-if="!list.items.value.length && !list.error.value" name="empty">
       <p class="px-1 py-6 text-muted">
-        {{ query.searching.value ? t('noMatches') : t('empty', { name: config.name }) }}
+        {{ query.searching.value ? t('list.noMatches') : t('list.empty', { name: modelPlural(config) }) }}
       </p>
     </slot>
     <div
@@ -129,14 +124,14 @@ function setFilter(key: string, value: string[]) {
     <slot name="footer" :shown="list.items.value.length" :total="list.total.value">
       <div v-if="list.items.value.length" class="flex flex-col items-center gap-2">
         <p class="text-sm text-muted">
-          {{ t('shown', { shown: list.items.value.length, total: list.total.value }) }}
+          {{ t('list.shown', { shown: list.items.value.length, total: list.total.value }) }}
         </p>
         <UButton
           v-if="list.hasMore.value"
           color="neutral"
           variant="outline"
           :loading="list.loadingMore.value"
-          :label="t('loadMore')"
+          :label="t('list.loadMore')"
           @click="list.loadMore()"
         />
       </div>

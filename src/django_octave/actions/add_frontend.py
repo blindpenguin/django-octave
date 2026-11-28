@@ -13,6 +13,7 @@ from django_octave.actions.base import (
 )
 from django_octave.errors import EXPECTED_ERRORS
 from django_octave.frontend_gen import generate_crud_all, setup_frontend
+from django_octave.languages import parse_locales, untranslated
 from django_octave.project.detect import detect_project
 from django_octave.rollback import rollback_on_error
 
@@ -31,14 +32,24 @@ class AddFrontendArgs:
         "Generate Vue CRUD pages for all ModelViewSets.", default=False
     )
     force: bool = arg_field("Refresh frontend even if already present.", default=False)
+    locale: str = arg_field(
+        "Languages of the frontend, comma-separated (for example en,de). The first one "
+        "is the fallback. English and German come translated; any other language gets "
+        "English placeholder texts.",
+        default="en",
+    )
 
 
 def run(args: AddFrontendArgs) -> ActionOutcome:
     project = detect_project(args.path)
+    locales = parse_locales(
+        args.locale
+    )  # refuses a bad code before anything is written
     written = setup_frontend(
         project.root,
         include_register=args.register,
         force=args.force,
+        locales=locales,
     )
 
     crud_skips: list[str] = []
@@ -72,8 +83,18 @@ def run(args: AddFrontendArgs) -> ActionOutcome:
     outro = _API_NOTE
     if (project.root / "docker-compose.yml").is_file():
         outro = f"{_API_NOTE}\n\n{_DOCKER_NOTE}"
+    placeholders = untranslated(locales)
+    warnings = (
+        (
+            f"No translation is bundled for {', '.join(placeholders)}: the texts in "
+            f"frontend/src/locales/ are English placeholders to translate.",
+        )
+        if placeholders
+        else ()
+    )
     return ActionOutcome(
         title="Frontend configured",
+        warnings=warnings,
         notes=tuple(f"Updated `{r}`" for r in rel),
         sections=sections,
         next_steps=("cd frontend", "pnpm install", "pnpm dev"),

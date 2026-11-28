@@ -55,6 +55,8 @@ def instructions(skill_path: str | None = None) -> str:
         "- Start the project with `uv run python scripts/dev.py` (the API and, if there "
         "is one, the frontend). It applies existing migrations; it does not generate "
         "migrations or create a superuser.",
+        "- User-facing texts of the frontend live in `frontend/src/locales/*.json`; add new "
+        "texts there and show them with `t('key')`, never as literal text in a component.",
         "- `.octave.toml` records how the project was generated; commit it.",
     ]
     if skill_path:

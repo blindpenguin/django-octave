@@ -44,6 +44,17 @@ def add_frontend_cmd(
         bool,
         typer.Option("--force", help="Refresh frontend even if already present."),
     ] = False,
+    locale: Annotated[
+        str | None,
+        typer.Option(
+            "--locale",
+            help=(
+                "Languages of the frontend, comma-separated, the first is the fallback "
+                "(default: en; prompted when omitted). English and German come "
+                "translated, other languages get English placeholders."
+            ),
+        ),
+    ] = None,
     dry_run: DryRunOption = False,
 ) -> None:
     """Scaffold a Vue 3 + Vite + Nuxt UI frontend wired to JWT auth."""
@@ -54,6 +65,7 @@ def add_frontend_cmd(
         register=register,
         crud=crud,
         force=force,
+        locale=locale,
     )
     with handle_errors():
         result = run_action(
@@ -63,6 +75,7 @@ def add_frontend_cmd(
                 register=options.register,
                 crud=options.crud,
                 force=options.force,
+                locale=options.locale,
             ),
             dry_run=dry_run,
         )

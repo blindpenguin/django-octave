@@ -64,7 +64,7 @@ def test_generate_crud_recipe(tmp_path: Path) -> None:
     layout = (root / "frontend" / "src" / "layouts" / "AppLayout.vue").read_text(
         encoding="utf-8"
     )
-    assert "{ label: 'Recipe', to: '/recipes' }," in layout
+    assert "labelKey: 'models.recipes.plural', to: '/recipes' }," in layout
     assert any(p.name == "ListView.vue" for p in written)
 
     with pytest.raises(FileExistsError):

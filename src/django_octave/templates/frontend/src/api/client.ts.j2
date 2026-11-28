@@ -1,3 +1,4 @@
+import { i18n } from '../i18n'
 import { clearTokens, getAccessToken, getRefreshToken, setTokens } from '../auth/tokens'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(
@@ -88,6 +89,9 @@ export async function apiFetch(
   const headers = new Headers(options.headers)
   if (!headers.has('Content-Type') && options.body) {
     headers.set('Content-Type', 'application/json')
+  }
+  if (!headers.has('Accept-Language')) {
+    headers.set('Accept-Language', i18n.global.locale.value)
   }
   const access = getAccessToken()
   if (access) {

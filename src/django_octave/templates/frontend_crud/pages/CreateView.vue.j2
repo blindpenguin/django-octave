@@ -2,6 +2,8 @@
 import { useRouter } from 'vue-router'
 
 import CrudForm from '../../lib/CrudForm.vue'
+import { modelName } from '../../lib/labels'
+import { t } from '../../lib/messages'
 import { config } from '../../models/{{ model_plural }}'
 
 const router = useRouter()
@@ -9,7 +11,7 @@ const router = useRouter()
 
 <template>
   <div class="max-w-xl">
-    <h1 class="mb-4 text-2xl font-semibold text-highlighted">New {{ model_name }}</h1>
+    <h1 class="mb-4 text-2xl font-semibold text-highlighted">{% raw %}{{ t('crud.new', { name: modelName(config) }) }}{% endraw %}</h1>
     <UCard>
       <CrudForm
         :config="config"

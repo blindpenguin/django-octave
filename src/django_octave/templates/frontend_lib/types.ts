@@ -1,4 +1,4 @@
-// django-octave:lib 2
+// django-octave:lib 3
 // Shared contracts for the generated CRUD pages. Written once per project; edit freely,
 // django-octave never overwrites this folder.
 
@@ -25,22 +25,21 @@ export interface RelationConfig {
 export interface FieldConfig {
   name: string
   kind: FieldKind
-  /** The text shown for the field. */
-  label: string
   required: boolean
   /** Present when `kind` is `fk`. */
   relation?: RelationConfig
 }
 
+/** An option of a filter. Fixed options name a text of the locale files (`labelKey`). */
 export interface FilterOption {
   value: string
-  label: string
+  label?: string
+  labelKey?: string
 }
 
 export interface FilterConfig {
   /** Name in the URL query and in the filter list. */
   key: string
-  label: string
   /** `single` applies one value, `multi` several. */
   kind: 'single' | 'multi'
   /** API query parameter: `active`, or `category__in` for several values. */
@@ -54,12 +53,11 @@ export interface FilterConfig {
 export interface SortOption {
   /** The API ordering value: `title` or `-title`. */
   value: string
-  label: string
 }
 
 export interface CrudConfig {
-  /** Display name of the model, for example `Note`. */
-  name: string
+  /** Base key of the model's texts in the locale files, for example `models.notes`. */
+  i18n: string
   /** URL and route-name prefix: routes are `${route}-list`, `-detail`, `-create`, `-edit`. */
   route: string
   /** API collection, for example `/api/notes/`. */

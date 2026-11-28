@@ -36,8 +36,7 @@ def _run(tmp_path: Path, body: str) -> object:
     script = tmp_path / "check.ts"
     lib = LIB_TEMPLATES_ROOT.as_posix()
     script.write_text(
-        f"import * as f from '{lib}/filters.ts'\n"
-        f"import {{ t, messages }} from '{lib}/messages.ts'\n{body}\n",
+        f"import * as f from '{lib}/filters.ts'\n{body}\n",
         encoding="utf-8",
     )
     done = subprocess.run(
@@ -103,18 +102,3 @@ def test_visible_options_put_the_selected_first_and_limit_the_rest(
         "hidden": 4,
         "search": ["1", "10", "11", "12", "13", "14"],
     }
-
-
-def test_messages_fill_placeholders_and_keep_unknown_ones(tmp_path: Path) -> None:
-    result = _run(
-        tmp_path,
-        """
-        console.log(JSON.stringify([
-          t('shown', { shown: 25, total: 60 }),
-          t('empty', {}),
-          Object.keys(messages).length > 10,
-        ]))
-        """,
-    )
-
-    assert result == ["25 of 60 shown", "No {name} yet. Use New to create one.", True]

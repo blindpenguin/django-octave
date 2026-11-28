@@ -38,6 +38,8 @@ def context_as_dict(ctx: ProjectContext) -> dict[str, object]:
         "db_engine": ctx.db_engine,
         "db_url_example": ctx.db_url_example,
         "include_db_service": ctx.include_db_service,
+        "language_code": ctx.language_code,
+        "languages": ctx.languages,
         "is_sqlite": ctx.database.value == "sqlite",
         "is_postgres": ctx.database.value == "postgres",
         "is_mariadb": ctx.database.value == "mariadb",

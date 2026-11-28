@@ -88,6 +88,17 @@ def new_project(
             ),
         ),
     ] = False,
+    locale: Annotated[
+        str | None,
+        typer.Option(
+            "--locale",
+            help=(
+                "Languages, comma-separated, the first is the fallback (default: en; "
+                "prompted with --frontend when omitted). English and German come "
+                "translated, other languages get English placeholders."
+            ),
+        ),
+    ] = None,
     celery: Annotated[
         bool,
         typer.Option(
@@ -110,6 +121,7 @@ def new_project(
         register=register,
         crud=crud,
         force=force,
+        locale=locale,
     )
     with handle_errors():
         result = run_action(
@@ -125,6 +137,7 @@ def new_project(
                 crud=options.crud,
                 force=options.force,
                 celery=celery,
+                locale=options.locale,
             ),
             dry_run=dry_run,
         )

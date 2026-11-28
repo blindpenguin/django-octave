@@ -1,8 +1,10 @@
-// django-octave:lib 2
+// django-octave:lib 3
 import { computed } from 'vue'
 import { type LocationQueryValue, useRoute, useRouter } from 'vue-router'
 
-import type { FilterDefinition } from './filters'
+import type { FilterDefinition, ResolvedOption } from './filters'
+import { fieldLabelByName } from './labels'
+import { has, t } from './messages'
 import type { CrudConfig } from './types'
 
 /** Values of a filter on a related collection are ids: letters, digits, `_` and `-`. */
@@ -48,13 +50,21 @@ export function useListQuery(config: CrudConfig) {
     Object.fromEntries(config.filters.map((filter) => [filter.key, filterValues(filter.key)])),
   )
 
-  /** The filters of the config with their current values (options resolved by the caller). */
-  function definitions(
-    optionsFor: (key: string) => FilterDefinition['options'],
-  ): FilterDefinition[] {
-    return config.filters.map(({ options: _options, relation: _relation, ...filter }) => ({
+  /**
+   * The filters of the config with their text, current values and options in the current
+   * language. `relationOptions` holds the rows loaded for the filters on a related collection.
+   */
+  function definitions(relationOptions: Record<string, ResolvedOption[]>): FilterDefinition[] {
+    return config.filters.map(({ options, relation: _relation, ...filter }) => ({
       ...filter,
-      options: optionsFor(filter.key),
+      label: fieldLabelByName(config, filter.key),
+      options:
+        options?.map((option) => ({
+          value: option.value,
+          label: option.labelKey && has(option.labelKey) ? t(option.labelKey) : (option.label ?? option.value),
+        })) ??
+        relationOptions[filter.key] ??
+        [],
       value: values.value[filter.key] ?? [],
     }))
   }

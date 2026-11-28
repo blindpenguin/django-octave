@@ -6,6 +6,7 @@ from pathlib import Path
 
 from django_octave.errors import OctaveError
 from django_octave.frontend_gen.crud_types import ResourceSpec
+from django_octave.naming import humanize_field_label
 
 ROUTES_BEGIN = "// --- django-octave crud routes begin ---"
 ROUTES_END = "// --- django-octave crud routes end ---"
@@ -113,7 +114,8 @@ def build_nav_body(specs: list[ResourceSpec]) -> str:
     if not specs:
         return ""
     return "\n".join(
-        f"  {{ label: '{spec.model_name}', to: '/{spec.model_plural}' }},"
+        f"  {{ label: '{humanize_field_label(spec.model_plural)}', "
+        f"labelKey: 'models.{spec.model_plural}.plural', to: '/{spec.model_plural}' }},"
         for spec in specs
     )
 
