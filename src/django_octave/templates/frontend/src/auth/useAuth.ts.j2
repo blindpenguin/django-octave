@@ -1,5 +1,8 @@
 import { apiJson } from '../api/client'
 import { clearTokens, setTokens, setUserEmail } from './tokens'
+{% if use_multitenancy %}
+import { clearTenantId } from '../tenant/id'
+{% endif %}
 
 type TokenPair = { access: string; refresh: string }
 
@@ -15,6 +18,9 @@ export async function login(email: string, password: string): Promise<void> {
 
 export function logout(): void {
   clearTokens()
+{% if use_multitenancy %}
+  clearTenantId()
+{% endif %}
 }
 
 {% if include_register %}

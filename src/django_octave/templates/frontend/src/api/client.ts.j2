@@ -1,5 +1,8 @@
 import { i18n } from '../i18n'
 import { clearTokens, getAccessToken, getRefreshToken, setTokens } from '../auth/tokens'
+{% if use_multitenancy %}
+import { clearTenantId, getTenantId } from '../tenant/id'
+{% endif %}
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(
   /\/$/,
@@ -7,6 +10,16 @@ const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').
 )
 
 type Json = Record<string, unknown>
+{% if use_multitenancy %}
+
+// The server's answer when X-Tenant-ID is missing, unknown or not one of the user's tenants.
+const TENANT_REQUIRED = 'A valid X-Tenant-ID header is required.'
+
+// Calls made before a tenant is chosen (or without one) must not carry the header.
+function takesTenant(path: string): boolean {
+  return !path.startsWith('/api/auth/') && !path.startsWith('/api/tenants/')
+}
+{% endif %}
 
 export class ApiError extends Error {
   readonly status: number
@@ -81,6 +94,17 @@ async function refreshAccessToken(): Promise<boolean> {
   return true
 }
 
+{% if use_multitenancy %}
+async function refusedTenant(res: Response): Promise<boolean> {
+  try {
+    const body = (await res.clone().json()) as { detail?: unknown }
+    return body.detail === TENANT_REQUIRED
+  } catch {
+    return false
+  }
+}
+
+{% endif %}
 export async function apiFetch(
   path: string,
   options: RequestInit = {},
@@ -97,6 +121,12 @@ export async function apiFetch(
   if (access) {
     headers.set('Authorization', `Bearer ${access}`)
   }
+{% if use_multitenancy %}
+  const tenant = getTenantId()
+  if (tenant && !headers.has('X-Tenant-ID') && takesTenant(path)) {
+    headers.set('X-Tenant-ID', tenant)
+  }
+{% endif %}
 
   const url = path.startsWith('http') ? path : `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`
   const res = await fetch(url, { ...options, headers })
@@ -107,6 +137,11 @@ export async function apiFetch(
       return apiFetch(path, options, false)
     }
   }
+{% if use_multitenancy %}
+  if (res.status === 403 && getTenantId() && (await refusedTenant(res))) {
+    clearTenantId()
+  }
+{% endif %}
   return res
 }
 

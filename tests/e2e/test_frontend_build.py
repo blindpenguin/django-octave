@@ -40,3 +40,19 @@ def test_generated_crud_pages_typecheck_and_build(tmp_path: Path) -> None:
     for step in (["pnpm", "install"], ["pnpm", "build"]):
         done = run(step, frontend)
         assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]
+
+
+def test_multitenancy_frontend_typechecks_and_builds(tmp_path: Path) -> None:
+    cli(
+        "new", "demo", "-d", "sqlite", "--no-docker", "--multitenancy",
+        "--frontend", "--no-register", "--no-crud", "--path", str(tmp_path),
+    )  # fmt: skip
+    root = tmp_path / "demo"
+    cli("add", "shop", "--model", "Category", "--path", str(root))
+    cli("add-frontend-crud", "shop", "Category", "--path", str(root))
+
+    frontend = root / "frontend"
+    assert (frontend / "src" / "tenant" / "store.ts").is_file()
+    for step in (["pnpm", "install"], ["pnpm", "build"]):
+        done = run(step, frontend)
+        assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]

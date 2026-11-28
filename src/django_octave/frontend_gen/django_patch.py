@@ -192,12 +192,15 @@ def write_auth_api(root: Path, *, force: bool = False) -> Path:
     if not users.is_dir():
         raise DjangoPatchError(f"apps/users not found under {root}")
     path = users / "auth_api.py"
+    use_multitenancy = detect_project(root).use_multitenancy
     if path.is_file() and not force:
         existing = path.read_text(encoding="utf-8")
-        if "class UserListView" in existing and "def get_label" in existing:
+        current = "class UserListView" in existing and "def get_label" in existing
+        if use_multitenancy and "class TenantListView" not in existing:
+            current = False
+        if current:
             return path
-        # Older auth_api — upgrade in place (UserListView / label)
-    use_multitenancy = detect_project(root).use_multitenancy
+        # Older auth_api — upgrade in place (UserListView / label / TenantListView)
     if use_multitenancy:
         ensure_tenancy_module(root / "apps")
     path.write_text(
@@ -210,6 +213,7 @@ _AUTH_API = "apps.users.auth_api"
 _SIMPLEJWT_VIEWS = "rest_framework_simplejwt.views"
 _REGISTER_VIEW = "RegisterView.as_view()"
 _USERS_VIEW = "UserListView.as_view()"
+_TENANTS_VIEW = "TenantListView.as_view()"
 _TOKEN_VIEW = "EmailTokenObtainPairView.as_view()"
 
 
@@ -228,7 +232,9 @@ def _indexes(sequence: cst.List | cst.Tuple, matches) -> list[int]:
     return [i for i, el in enumerate(sequence.elements) if matches(el.value)]
 
 
-def _patched_urls(source: str, path: Path, *, include_register: bool) -> str:
+def _patched_urls(
+    source: str, path: Path, *, include_register: bool, use_multitenancy: bool = False
+) -> str:
     module = parse_source(source, path)
     routes = _routes_of(module)
 
@@ -301,6 +307,10 @@ def _patched_urls(source: str, path: Path, *, include_register: bool) -> str:
     if not any(r.startswith("api/users/") for r in present):
         route = _route_call(quote, "api/users/", _USERS_VIEW, "user_list")
         sequence = insert_item_after(sequence, after, route)
+        after += 1
+    if use_multitenancy and not any(r.startswith("api/tenants/") for r in present):
+        route = _route_call(quote, "api/tenants/", _TENANTS_VIEW, "tenant_list")
+        sequence = insert_item_after(sequence, after, route)
     module = with_sequence(module, ref, sequence)
 
     # simplejwt: the stock obtain view is no longer used by the file.
@@ -310,7 +320,10 @@ def _patched_urls(source: str, path: Path, *, include_register: bool) -> str:
     # The managed import block: only the names that are not imported yet.
     have = imported_names(module, _AUTH_API)
     lines = []
-    group = [n for n in ("EmailTokenObtainPairView", "UserListView") if n not in have]
+    names = ["EmailTokenObtainPairView", "UserListView"]
+    if use_multitenancy:
+        names.append("TenantListView")
+    group = [n for n in names if n not in have]
     if group:
         lines.append(f"from {_AUTH_API} import {', '.join(group)}")
     if wire_register and "RegisterView" not in have:
@@ -335,7 +348,9 @@ def _patched_urls(source: str, path: Path, *, include_register: bool) -> str:
     return check_result(module.code, path)
 
 
-def patch_urls(root: Path, *, include_register: bool) -> Path:
+def patch_urls(
+    root: Path, *, include_register: bool, use_multitenancy: bool = False
+) -> Path:
     """Wire email JWT obtain, user list, and optional register into ``config/urls.py``.
 
     Edits the syntax tree, so wrapped lines, either quote style and parenthesized imports
@@ -347,7 +362,12 @@ def patch_urls(root: Path, *, include_register: bool) -> Path:
         raise DjangoPatchError(f"Missing {urls_path}")
     source = urls_path.read_text(encoding="utf-8")
     try:
-        patched = _patched_urls(source, urls_path, include_register=include_register)
+        patched = _patched_urls(
+            source,
+            urls_path,
+            include_register=include_register,
+            use_multitenancy=use_multitenancy,
+        )
     except ConfigEditError as exc:
         raise DjangoPatchError(str(exc)) from exc
     if patched != source:
@@ -361,7 +381,12 @@ def ensure_user_list_api(root: Path) -> list[Path]:
     include_register = register_endpoint_present(root)
     written: list[Path] = []
     written.append(write_auth_api(root, force=False))
-    written.append(patch_urls(root, include_register=include_register))
+    multitenant = detect_project(root).use_multitenancy
+    written.append(
+        patch_urls(
+            root, include_register=include_register, use_multitenancy=multitenant
+        )
+    )
     return written
 
 
@@ -383,7 +408,11 @@ def patch_django_for_frontend(
     auth_api = write_auth_api(root, force=force)
     written.append(auth_api)
 
-    urls = patch_urls(root, include_register=include_register)
+    urls = patch_urls(
+        root,
+        include_register=include_register,
+        use_multitenancy=detect_project(root).use_multitenancy,
+    )
     written.append(urls)
 
     return written

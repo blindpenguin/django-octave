@@ -1,0 +1,74 @@
+"""GET /api/tenants/ for the SPA tenant picker. Copied into a generated project."""
+
+from __future__ import annotations
+
+import pytest
+from rest_framework.test import APIClient
+
+from apps.core.models import Membership, Tenant
+from apps.users.models import User
+
+PASSWORD = "pw-Secret-123"
+
+
+@pytest.fixture(autouse=True)
+def _reset_throttle_counters():
+    from django.core.cache import cache
+
+    cache.clear()
+
+
+def _login(email: str) -> APIClient:
+    client = APIClient()
+    response = client.post(
+        "/api/auth/token/", {"email": email, "password": PASSWORD}, format="json"
+    )
+    assert response.status_code == 200, response.content
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.json()['access']}")
+    return client
+
+
+@pytest.fixture
+def world(db):
+    alice = User.objects.create_user("alice@example.com", PASSWORD)
+    bob = User.objects.create_user("bob@example.com", PASSWORD)
+    User.objects.create_user("nobody@example.com", PASSWORD)
+    zeta = Tenant.objects.create(name="Zeta", slug="zeta")
+    acme = Tenant.objects.create(name="Acme", slug="acme")
+    other = Tenant.objects.create(name="Other", slug="other")
+    Membership.objects.create(user=alice, tenant=zeta, role="owner")
+    Membership.objects.create(user=alice, tenant=acme, role="member")
+    Membership.objects.create(user=bob, tenant=zeta, role="member")
+    Membership.objects.create(user=bob, tenant=other, role="owner")
+    return {"zeta": zeta, "acme": acme, "other": other}
+
+
+def test_lists_only_own_tenants_by_name_with_own_role(world) -> None:
+    response = _login("alice@example.com").get("/api/tenants/")
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {"id": str(world["acme"].id), "name": "Acme", "slug": "acme", "role": "member"},
+        {"id": str(world["zeta"].id), "name": "Zeta", "slug": "zeta", "role": "owner"},
+    ]  # bob is a member of Zeta too, but alice sees her own role, and not "Other"
+
+
+def test_works_without_a_tenant_header_and_ignores_a_foreign_one(world) -> None:
+    client = _login("alice@example.com")
+
+    plain = client.get("/api/tenants/")
+    foreign = client.get("/api/tenants/", HTTP_X_TENANT_ID=str(world["other"].id))
+
+    assert plain.status_code == foreign.status_code == 200
+    assert plain.json() == foreign.json()
+
+
+def test_a_user_without_memberships_gets_an_empty_list(world) -> None:
+    response = _login("nobody@example.com").get("/api/tenants/")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_anonymous_gets_401(world) -> None:
+    assert APIClient().get("/api/tenants/").status_code == 401

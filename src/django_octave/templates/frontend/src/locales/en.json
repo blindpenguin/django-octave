@@ -69,5 +69,13 @@
     "saveFailed": "Save failed",
     "deleteFailed": "Delete failed",
     "saved": "Saved"
+  },
+  "tenant": {
+    "label": "Tenant",
+    "choose": "Choose a tenant",
+    "none": "You are not a member of any tenant yet. Ask an administrator to add you.",
+    "loadFailed": "The tenants could not be loaded.",
+    "retry": "Try again",
+    "switch": "Switch tenant"
   }
 }

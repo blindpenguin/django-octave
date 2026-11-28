@@ -14,6 +14,7 @@ from django_octave.frontend_gen.django_patch import (
     patch_django_for_frontend,
     patch_env_cors,
     patch_env_proxies,
+    patch_urls,
     register_endpoint_present,
     render_auth_api,
     write_auth_api,
@@ -309,3 +310,51 @@ def test_ensure_user_list_api_wires_the_user_list_without_register(
     assert "api/auth/register" not in urls
     assert (root / "apps" / "users" / "auth_api.py") in written
     assert (root / "config" / "urls.py") in written
+
+
+def test_render_auth_api_tenant_list_only_with_multitenancy() -> None:
+    plain = render_auth_api(use_multitenancy=False)
+    mt = render_auth_api(use_multitenancy=True)
+
+    assert "TenantListView" not in plain
+    assert "class TenantListView(ListAPIView)" in mt  # not tenant-scoped
+    assert "pagination_class = None" in mt
+    assert "Membership.objects.filter" in mt  # the caller's own role
+    ast.parse(mt)
+
+
+def test_patch_urls_wires_tenants_only_with_multitenancy_and_once(
+    tmp_path: Path,
+) -> None:
+    root = _new_mt_project(tmp_path)
+    urls = root / "config" / "urls.py"
+
+    patch_urls(root, include_register=False, use_multitenancy=True)
+    patch_urls(root, include_register=False, use_multitenancy=True)
+    source = urls.read_text(encoding="utf-8")
+
+    assert source.count('"api/tenants/"') == 1
+    assert "TenantListView" in source
+    assert source.count("import EmailTokenObtainPairView") == 1
+    ast.parse(source)
+
+
+def test_patch_urls_does_not_wire_tenants_without_multitenancy(tmp_path: Path) -> None:
+    root = _new_project(tmp_path)
+
+    patch_urls(root, include_register=False)
+
+    assert "tenant" not in (root / "config" / "urls.py").read_text(encoding="utf-8")
+
+
+def test_write_auth_api_upgrades_a_multitenancy_file_without_the_tenant_list(
+    tmp_path: Path,
+) -> None:
+    root = _new_mt_project(tmp_path)
+    path = write_auth_api(root)
+    old = path.read_text(encoding="utf-8").split("class TenantListSerializer")[0]
+    path.write_text(old, encoding="utf-8")  # generated before the tenant picker
+
+    write_auth_api(root)
+
+    assert "class TenantListView" in path.read_text(encoding="utf-8")

@@ -27,6 +27,7 @@ pytestmark = [
 ]
 
 SCENARIOS = Path(__file__).parent / "tenancy_jwt_scenarios.py.tmpl"
+TENANT_LIST_SCENARIOS = Path(__file__).parent / "tenant_list_scenarios.py.tmpl"
 runner = CliRunner()
 
 
@@ -51,6 +52,7 @@ def project(tmp_path_factory: pytest.TempPathFactory) -> Path:
     root = parent / "demo"
     _cli("add", "notes", "--path", str(root))
     _cli("add-test", "notes", "Note", "--path", str(root))
+    _cli("add-frontend", "--no-register", "--no-crud", "--path", str(root))
     shutil.copy(root / ".env.example", root / ".env")
     for step in (
         ["uv", "sync"],
@@ -71,5 +73,13 @@ def test_jwt_tenant_scenarios_pass(project: Path) -> None:
     shutil.copy(SCENARIOS, project / "tests" / "test_tenancy_jwt.py")
 
     done = _run(["uv", "run", "pytest", "-q", "tests/test_tenancy_jwt.py"], project)
+
+    assert done.returncode == 0, done.stdout + done.stderr
+
+
+def test_tenant_list_scenarios_pass(project: Path) -> None:
+    shutil.copy(TENANT_LIST_SCENARIOS, project / "tests" / "test_tenant_list.py")
+
+    done = _run(["uv", "run", "pytest", "-q", "tests/test_tenant_list.py"], project)
 
     assert done.returncode == 0, done.stdout + done.stderr

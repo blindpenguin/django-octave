@@ -69,5 +69,13 @@
     "saveFailed": "Speichern fehlgeschlagen",
     "deleteFailed": "Löschen fehlgeschlagen",
     "saved": "Gespeichert"
+  },
+  "tenant": {
+    "label": "Mandant",
+    "choose": "Mandant auswählen",
+    "none": "Sie sind noch in keinem Mandanten Mitglied. Bitten Sie einen Administrator, Sie hinzuzufügen.",
+    "loadFailed": "Die Mandanten konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "switch": "Mandant wechseln"
   }
 }

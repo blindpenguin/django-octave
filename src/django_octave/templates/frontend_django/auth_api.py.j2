@@ -5,6 +5,9 @@ from __future__ import annotations
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+{% if use_multitenancy %}
+from django.db.models import OuterRef, Subquery
+{% endif %}
 from rest_framework import serializers, status
 from rest_framework.generics import ListAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -14,6 +17,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 {% if use_multitenancy %}
+from apps.core.models import Membership, Tenant
 from apps.core.tenancy import TenantScopedMixin
 {% endif %}
 from apps.core.throttling import AuthRateThrottle
@@ -54,6 +58,38 @@ class UserListView(TenantScopedMixin, ListAPIView):
     def get_queryset(self):  # type: ignore[no-untyped-def]
         return User.objects.filter(memberships__tenant=self.request.tenant).order_by(
             "email"
+        )
+
+
+class TenantListSerializer(serializers.ModelSerializer):
+    """A tenant the caller belongs to, with the caller's own role in it."""
+
+    role = serializers.CharField(read_only=True)
+
+    class Meta:
+        model = Tenant
+        fields = ("id", "name", "slug", "role")
+
+
+class TenantListView(ListAPIView):
+    """The caller's tenants for the SPA tenant picker.
+
+    Not tenant-scoped on purpose: the SPA calls it before it knows which tenant to send.
+    """
+
+    permission_classes = [IsAuthenticated]
+    serializer_class = TenantListSerializer
+    pagination_class = None
+    queryset = Tenant.objects.all()
+
+    def get_queryset(self):  # type: ignore[no-untyped-def]
+        own = Membership.objects.filter(
+            user=self.request.user, tenant=OuterRef("pk")
+        ).values("role")[:1]
+        return (
+            Tenant.objects.filter(memberships__user=self.request.user)
+            .annotate(role=Subquery(own))
+            .order_by("name")
         )
 {% else %}
 class UserListView(ListAPIView):

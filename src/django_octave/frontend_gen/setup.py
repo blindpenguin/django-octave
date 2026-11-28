@@ -24,6 +24,7 @@ from django_octave.frontend_gen.locales import (
     write_base_locales,
 )
 from django_octave.languages import parse_locales
+from django_octave.project.detect import detect_project
 from django_octave.project.dev_script import write_dev_script
 from django_octave.project.marker import update_features
 from django_octave.safe_names import RULE, is_safe_project_name, is_safe_slug
@@ -48,13 +49,18 @@ def _destination_name(template_rel: Path) -> str:
     return name
 
 
-def _should_skip(template_rel: Path, *, include_register: bool) -> bool:
-    """Skip register-only templates when registration is off, and the packaged locale texts."""
+def _should_skip(
+    template_rel: Path, *, include_register: bool, use_multitenancy: bool = False
+) -> bool:
+    """Skip register-only templates when registration is off, the tenant files without
+    multitenancy, and the packaged locale texts."""
     posix = template_rel.as_posix()
     if "__pycache__" in template_rel.parts or template_rel.suffix == ".pyc":
         return True  # bytecode that a test or a tool left in the template tree
     if posix.startswith("src/locales/"):
         return True  # written by write_base_locales for the chosen languages
+    if not use_multitenancy and posix.startswith("src/tenant/"):
+        return True  # the tenant picker exists only in multitenancy projects
     if include_register:
         return False
     if posix in {
@@ -86,6 +92,7 @@ def render_frontend(
     project_slug: str,
     include_register: bool = False,
     locales: list[str] | None = None,
+    use_multitenancy: bool = False,
 ) -> Path:
     """Render frontend templates into ``target_dir`` (typically ``<project>/frontend``).
 
@@ -106,6 +113,7 @@ def render_frontend(
         "project_name": project_name,
         "project_slug": project_slug,
         "include_register": include_register,
+        "use_multitenancy": use_multitenancy,
         "locales": [
             {"code": code, "ident": "locale_" + re.sub(r"\W", "_", code)}
             for code in codes
@@ -119,7 +127,11 @@ def render_frontend(
             if not path.is_file():
                 continue
             rel = path.relative_to(FRONTEND_TEMPLATES_ROOT)
-            if _should_skip(rel, include_register=include_register):
+            if _should_skip(
+                rel,
+                include_register=include_register,
+                use_multitenancy=use_multitenancy,
+            ):
                 continue
             dest = tmp_root / _destination_name(rel)
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -149,6 +161,7 @@ def scaffold_frontend(
     project_name: str | None = None,
     project_slug_name: str | None = None,
     locales: list[str] | None = None,
+    use_multitenancy: bool = False,
 ) -> Path:
     """Render ``frontend/`` only (no Django/Compose patches). Prefer ``setup_frontend``."""
     root = root.resolve()
@@ -167,6 +180,7 @@ def scaffold_frontend(
         project_slug=slug,
         include_register=include_register,
         locales=locales,
+        use_multitenancy=use_multitenancy,
     )
 
 
@@ -193,6 +207,7 @@ def setup_frontend(
         project_name=project_name,
         project_slug_name=project_slug_name,
         locales=locales,
+        use_multitenancy=detect_project(root).use_multitenancy,
     )
     written.append(frontend_dir)
     # The shared CRUD library (src/lib) belongs to every frontend, with or without pages.
