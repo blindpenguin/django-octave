@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "django-octave": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": [
+        "--from",
+        "django-octave[mcp]",
+        "django-octave-mcp",
+        "--root",
+        "${CLAUDE_PROJECT_DIR:-.}"
+      ]
+    }
+  }
+}

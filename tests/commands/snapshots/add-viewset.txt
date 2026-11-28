@@ -17,6 +17,7 @@
 │ --tag               <str>   Spectacular tag (default: snake_case model).                         │
 │ --path              <path>  Project root (default: current directory). [default: .]              │
 │ --force             <bool>  Replace an existing viewset class.                                   │
+│ --dry-run           <bool>  Show what would change and write nothing.                            │
 │ --help              <bool>  Show this message and exit.                                          │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 

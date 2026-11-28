@@ -18,6 +18,8 @@ from django_octave.cli import app
 
 SNAPSHOTS = Path(__file__).parent / "snapshots"
 COMMANDS = [
+    "agent-install",
+    "agent-schema",
     "add",
     "add-action",
     "add-admin",

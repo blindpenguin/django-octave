@@ -22,6 +22,9 @@
 │ add-task           Create or refresh a Celery shared_task in apps/<app>/tasks.py.                │
 │ add-test           Create factory-boy factory and pytest stubs for a model.                      │
 │ add-viewset        Create or refresh a DRF ModelViewSet and ensure router registration.          │
+│ agent-install      Set up an AI coding agent: install the django-octave skill and MCP server     │
+│                    config.                                                                       │
+│ agent-schema       Print every generator as a tool definition (JSON) for function-calling APIs.  │
 │ new                Create a production-ready Django REST API project.                            │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 

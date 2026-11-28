@@ -33,6 +33,8 @@
 │                                                                     project create (default:     │
 │                                                                     off).                        │
 │                                                                     [default: no-celery]         │
+│ --dry-run                                <bool>                     Show what would change and   │
+│                                                                     write nothing.               │
 │ --help                                   <bool>                     Show this message and exit.  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 

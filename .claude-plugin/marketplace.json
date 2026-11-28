@@ -1,0 +1,14 @@
+{
+  "name": "django-octave",
+  "description": "Generate and extend Django REST API projects with django-octave.",
+  "owner": {
+    "name": "BlindPenguin"
+  },
+  "plugins": [
+    {
+      "name": "django-octave",
+      "source": "./plugins/django-octave",
+      "description": "Skill and MCP server for generating Django REST API projects with django-octave."
+    }
+  ]
+}

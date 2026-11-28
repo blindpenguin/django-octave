@@ -1,0 +1,17 @@
+{
+  "name": "django-octave",
+  "version": "0.4.0",
+  "description": "Generate and extend Django REST API projects with django-octave: a skill and an MCP server with tools for apps, models, serializers, viewsets, permissions, tasks and a Vue frontend.",
+  "author": {
+    "name": "BlindPenguin"
+  },
+  "homepage": "https://github.com/blindpenguin/django-octave",
+  "repository": "https://github.com/blindpenguin/django-octave",
+  "license": "GPL-3.0-only",
+  "keywords": [
+    "django",
+    "django-rest-framework",
+    "scaffolding",
+    "mcp"
+  ]
+}

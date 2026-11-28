@@ -10,6 +10,7 @@
 │ --crud        --no-crud        <bool>  Generate Vue CRUD pages for all ModelViewSets (prompted   │
 │                                        if omitted).                                              │
 │ --force                        <bool>  Refresh frontend even if already present.                 │
+│ --dry-run                      <bool>  Show what would change and write nothing.                 │
 │ --help                         <bool>  Show this message and exit.                               │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 

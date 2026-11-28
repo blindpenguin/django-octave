@@ -16,6 +16,7 @@
 │ --append            <bool>  With --viewset: append instead of replacing permission_classes.      │
 │ --path              <path>  Project root (default: current directory). [default: .]              │
 │ --force             <bool>  Replace an existing permission class.                                │
+│ --dry-run           <bool>  Show what would change and write nothing.                            │
 │ --help              <bool>  Show this message and exit.                                          │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 

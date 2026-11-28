@@ -13,6 +13,7 @@
 │ --crontab        <str>    5-field cron expression, e.g. "0 8 * * *".                             │
 │ --path           <path>   Project root (default: current directory). [default: .]                │
 │ --force          <bool>   Replace an existing task / schedule entry.                             │
+│ --dry-run        <bool>   Show what would change and write nothing.                              │
 │ --help           <bool>   Show this message and exit.                                            │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 

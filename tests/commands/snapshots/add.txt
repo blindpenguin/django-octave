@@ -7,9 +7,11 @@
 │   name      <str>  App module name (snake_case).                                                 │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮
-│ --path           <path>  Project root (default: current directory). [default: .]                 │
-│ --force          <bool>  Replace an existing apps/<name> directory.                              │
-│ --model  -m      <str>   Starter model class name (PascalCase). Default: derived from app name.  │
-│ --help           <bool>  Show this message and exit.                                             │
+│ --path             <path>  Project root (default: current directory). [default: .]               │
+│ --force            <bool>  Replace an existing apps/<name> directory.                            │
+│ --model    -m      <str>   Starter model class name (PascalCase). Default: derived from app      │
+│                            name.                                                                 │
+│ --dry-run          <bool>  Show what would change and write nothing.                             │
+│ --help             <bool>  Show this message and exit.                                           │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 

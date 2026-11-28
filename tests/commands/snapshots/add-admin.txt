@@ -15,6 +15,7 @@
 │ --no-date-hierarchy        <bool>  Omit date_hierarchy even when timestamps exist.               │
 │ --path                     <path>  Project root (default: current directory). [default: .]       │
 │ --force                    <bool>  Replace an existing ModelAdmin class.                         │
+│ --dry-run                  <bool>  Show what would change and write nothing.                     │
 │ --help                     <bool>  Show this message and exit.                                   │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 

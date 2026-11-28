@@ -15,6 +15,7 @@
 │                                   field=ClassName.                                               │
 │ --path               <path>       Project root (default: current directory). [default: .]        │
 │ --force              <bool>       Replace an existing serializer class.                          │
+│ --dry-run            <bool>       Show what would change and write nothing.                      │
 │ --help               <bool>       Show this message and exit.                                    │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 

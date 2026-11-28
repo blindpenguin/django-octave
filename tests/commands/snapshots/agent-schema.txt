@@ -1,0 +1,12 @@
+                                                                                                    
+ Usage: django-octave agent-schema [OPTIONS]                                                        
+                                                                                                    
+ Print every generator as a tool definition (JSON) for function-calling APIs.                       
+                                                                                                    
+╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮
+│ --format        <json-schema|openai|anthropic>  Shape of the definitions: json-schema, openai or │
+│                                                 anthropic.                                       │
+│                                                 [default: json-schema]                           │
+│ --help          <bool>                          Show this message and exit.                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+
