@@ -40,6 +40,19 @@ The **published** site (GitHub Pages) updates only when a **public release** is 
 !!! tip "Definition of Done"
     When you ship a new user-facing generator or flag, update the matching page under `docs/commands/` (and concepts if needed). Do not re-expand the README into a command catalog.
 
+## Agent assets
+
+The skill (`src/django_octave/agent_assets/skills/django-octave/`), its reference files and the Claude Code plugin (`plugins/django-octave/` and `.claude-plugin/marketplace.json`) are generated from the code: the tool registry, the field catalog and the CLI. After you change a command, an argument, a field type or the version, run:
+
+```bash
+uv run python scripts/sync_agent_assets.py          # rewrite the generated files
+uv run python scripts/sync_agent_assets.py --check  # exit 1 if any is stale (a test runs this)
+```
+
+The plugin manifest pins the package version, so **a release needs this step** before tagging. `claude plugin validate plugins/django-octave` and `claude plugin validate .` check the plugin and the marketplace file when the `claude` CLI is installed.
+
+When a vendor changes its configuration format, update that target under `src/django_octave/agent_install/targets/` and the date on its page under `docs/agents/`.
+
 ## Spec Workflow
 
 Non-trivial features go through Spec Workflow (requirements → design → tasks → implement). Approvals:

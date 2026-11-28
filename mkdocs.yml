@@ -57,6 +57,7 @@ nav:
       - Multitenancy: concepts/multitenancy.md
       - Celery: concepts/celery.md
       - Project marker: concepts/project-marker.md
+      - Previewing changes: concepts/dry-run.md
   - Commands:
       - new: commands/new.md
       - add: commands/add.md
@@ -71,6 +72,19 @@ nav:
       - add-task: commands/add-task.md
       - add-frontend: commands/add-frontend.md
       - add-frontend-crud: commands/add-frontend-crud.md
+      - agent-install: commands/agent-install.md
+      - agent-schema: commands/agent-schema.md
+  - Agents:
+      - Overview: agents/index.md
+      - Claude Code: agents/claude.md
+      - Codex CLI: agents/codex.md
+      - Cursor: agents/cursor.md
+      - GitHub Copilot: agents/copilot.md
+      - Devin / Windsurf: agents/devin.md
+      - Mistral Vibe: agents/vibe.md
+      - LM Studio: agents/lmstudio.md
+      - Any other agent: agents/agents-md.md
+      - Verification: agents/verification.md
   - Development:
       - Contributing: development/contributing.md
       - Releases: development/releases.md

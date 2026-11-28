@@ -19,6 +19,7 @@ Current package: **0.4.0**. Pick items and open a Spec Workflow spec before impl
 | `add-admin` | Refined ModelAdmin | `add-admin` |
 | `add-test` | factory-boy + pytest API/model stubs | `add-test` |
 | `add-celery` / `add-task` | Opt-in Celery+Redis, Compose workers/Beat, task stubs | `add-celery` |
+| Agent integration | Skill, MCP server (`django-octave[mcp]`), `agent-install` for eight targets, `agent-schema`, `--dry-run` on every generator | `agent-integration` |
 
 ### Generator quality (benchmark-driven)
 

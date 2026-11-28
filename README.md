@@ -43,6 +43,8 @@ Full guides and command reference:
 
 - **Online:** [https://blindpenguin.github.io/django-octave/](https://blindpenguin.github.io/django-octave/)
 - **In this repo:** [`docs/`](docs/index.md) — preview with `uv run mkdocs serve`
+- **AI coding agents:** a skill and an MCP server, set up with `django-octave agent-install` — see [`docs/agents/`](docs/agents/index.md)
+  - Claude Code plugin: `/plugin install django-octave --marketplace blindpenguin/django-octave`
 
 ## Requirements
 
