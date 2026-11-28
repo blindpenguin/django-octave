@@ -52,6 +52,7 @@ Verified by generators-only scaffolds: recipe / support-desk (API green), multit
 | `add-frontend-crud` / `--crud` | Full CRUD Vue pages per ModelViewSet; FK label selects; bulk on add-frontend/new | `vue-frontend-crud` |
 | App shell upgrade | AuthLayout + Nuxt UI Dashboard AppLayout (sidebar/drawer, user menu, nested router, content-only pages) | `vue-app-shell` |
 | Responsive CRUD lists | Gmail-style vertical list rows instead of tables on generated list pages | `responsive-crud-list` |
+| Shared frontend library | `src/lib/` (list, form, detail components) plus a per-model config; thin editable pages; consistent input sizing | `frontend-shared-lib` |
 
 **Not** full Nuxt. React / GraphQL / SSR remain out of scope. M2M editors are deferred.
 
@@ -92,7 +93,7 @@ None of these is a vulnerability; each is something users will run into. The lis
     - the server command depends on how django-octave is installed (a global `uv tool install`, `uvx` once it is on PyPI, or a local checkout), so the prompt has to ask for it or detect it;
     - record the choice in `.octave.toml` so `add` commands and a later `agent-install` can reuse it.  
 16. **Frontend foundation and conveniences** (from a first real use, 2026-11-28) — the generated CRUD pages are copies per model, so each wish below needs the same change in several templates. The groundwork is one shared library. Decided: *config-driven* (a shared `src/lib/` plus a per-model config), but every page stays a plain, editable file with slots to override one field or column; translation locale files are chosen at generation (`--locale en,de`); model and field labels come from the locale files, not from the API. Specs, in order:
-    - `frontend-shared-lib` — shared list, form and detail components, per-model config, consistent input sizing (**requirements and design approved; tasks drafted**);
+    - `frontend-shared-lib` — shared list, form and detail components, per-model config, consistent input sizing (**done**, apart from a browser check of the rendering, which is still open);
     - `frontend-filters` — search, filters and ordering on the list (the viewset already supports them); pagination together with item 12;
     - `frontend-i18n` — `vue-i18n` from day one, locale files per model and field, language switcher, `--locale`;
     - `frontend-modal-forms` — create/edit in a dialog per model (`--form-mode page|modal`), using the same form component as the pages;
