@@ -142,3 +142,94 @@ def test_audit_is_not_part_of_the_release_gate() -> None:
         text = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
         assert "uv audit" not in text, f"{name} must not depend on the dependency audit"
         assert "audit.yml" not in text, name
+
+
+DOCS = ROOT / ".github" / "workflows" / "docs.yml"
+SAMPLE_TAGS = (
+    "v0.4.0",
+    "v10.20.30",
+    "v0.5.0rc1",
+    "v0.5.0a2",
+    "v0.5.0b3",
+    "v1.0",
+    "master",
+)
+
+
+def _resolve_script(data: dict[str, Any]) -> str:
+    return data["jobs"]["resolve"]["steps"][0]["run"]
+
+
+def _docs_final_tag_regex() -> re.Pattern[str]:
+    match = re.search(r"FINAL='([^']+)'", _resolve_script(_load(DOCS)))
+    assert match, "resolve has no FINAL tag pattern"
+    return re.compile(match.group(1))
+
+
+def test_docs_deploy_starts_from_the_release_workflow_not_from_release_published() -> (
+    None
+):
+    triggers = _triggers(_load(DOCS))
+
+    assert triggers["workflow_run"] == {
+        "workflows": ["Release"],
+        "types": ["completed"],
+    }
+    assert "release" not in triggers  # a GITHUB_TOKEN release never starts a workflow
+    assert {"push", "pull_request"} <= set(triggers)
+    assert triggers["workflow_dispatch"]["inputs"]["tag"]["required"] is True
+
+
+def test_docs_resolve_deploys_only_after_a_successful_release_of_a_final_tag() -> None:
+    script = _resolve_script(_load(DOCS))
+
+    assert '"$CONCLUSION" != "success"' in script
+    assert "FINAL=" in script
+    assert "deploy=false" in script
+    assert "deploy=true" in script
+
+
+def test_docs_resolve_takes_untrusted_values_only_through_env() -> None:
+    step = _load(DOCS)["jobs"]["resolve"]["steps"][0]
+
+    assert "${{" not in step["run"]
+    assert {"RUN_TAG", "RUN_SHA", "INPUT_TAG", "CONCLUSION"} <= set(step["env"])
+
+
+def test_docs_build_checks_out_what_resolve_picked_and_deploy_waits_for_it() -> None:
+    jobs = _load(DOCS)["jobs"]
+    checkout = next(
+        s for s in jobs["build"]["steps"] if "checkout" in s.get("uses", "")
+    )
+    upload = next(
+        s for s in jobs["build"]["steps"] if "upload-pages" in s.get("uses", "")
+    )
+
+    assert "needs.resolve.outputs.ref" in checkout["with"]["ref"]
+    assert jobs["build"]["needs"] == "resolve"
+    assert upload["if"] == "needs.resolve.outputs.deploy == 'true'"
+    assert jobs["deploy"]["if"] == "needs.resolve.outputs.deploy == 'true'"
+    assert set(jobs["deploy"]["needs"]) == {"resolve", "build"}
+
+
+def test_docs_only_the_deploy_job_can_write_pages() -> None:
+    jobs = _load(DOCS)["jobs"]
+
+    assert jobs["deploy"]["permissions"] == {"pages": "write", "id-token": "write"}
+    assert "permissions" not in jobs["build"]
+    assert "permissions" not in jobs["resolve"]
+
+
+def test_docs_final_tag_pattern_matches_the_final_tags_of_the_release_workflow() -> (
+    None
+):
+    tags = _triggers(_load(ROOT / ".github" / "workflows" / "release.yml"))["push"][
+        "tags"
+    ]
+    final_glob = tags[0]  # the plain version tag; the others are rc / alpha / beta
+    glob = re.compile(final_glob.replace(".", r"\."))
+    docs = _docs_final_tag_regex()
+
+    for tag in SAMPLE_TAGS:
+        assert bool(docs.fullmatch(tag)) == bool(glob.fullmatch(tag)), tag
+    assert not docs.fullmatch("v0.5.0rc1")

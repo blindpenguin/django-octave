@@ -43,24 +43,23 @@ uv run --isolated --no-project --with dist/*.tar.gz scripts/smoke_dist.py
 
 ## Docs site
 
-The public docs site tracks the **latest GitHub Release**, not `master`.
+The public docs site tracks the **latest final GitHub Release**, not `master`.
 
 | Event | What happens |
 |-------|----------------|
 | PR / push to `master` | `mkdocs build --strict` only (CI) |
-| GitHub Release published (`v*`) | Build from that tag → deploy GitHub Pages |
-| Manual `workflow_dispatch` | Rebuild/redeploy a **specific release tag** (input required; not `master`) |
+| The Release workflow finishes successfully for a final tag (`vX.Y.Z`) | Build from that tag's commit → deploy GitHub Pages |
+| The Release workflow fails, or the tag is a pre-release (`rc`, `a`, `b`) | Nothing is deployed |
+| Manual `workflow_dispatch` | Rebuild/redeploy a **specific final release tag** (input required; not `master`) |
 
 Workflow: [`.github/workflows/docs.yml`](https://github.com/blindpenguin/django-octave/blob/master/.github/workflows/docs.yml).  
 One-time: repo **Settings → Pages → Source: GitHub Actions**.
 
-Edit docs on `master` as usual; they go live on the **next** release (or a manual dispatch from the release tag).
+Edit docs on `master` as usual; they go live with the **next** release. The deploy starts from the end of the Release workflow, because a release created with `GITHUB_TOKEN` does not start other workflows (so a `release: published` trigger never fires). It needs no personal access token.
 
-!!! warning "Known issue: the deploy does not start by itself"
-    The workflow is meant to deploy when a release is published, but the release is created with the workflow's own `GITHUB_TOKEN`, and GitHub does not start other workflows from events created that way. After every release, deploy the docs by hand:
+!!! note "Not yet seen on a real release"
+    The hand-off between the two workflows is covered by structure tests and by running the tag check locally, but it has not run on a real release yet. After the next release, open the **Docs** run list: there should be a run started by `workflow_run` with `resolve`, `build` and `deploy` all green, and <https://blindpenguin.github.io/django-octave/> should show the new pages. If it did not run, deploy by hand and look at the run:
 
     ```bash
-    gh workflow run Docs -f tag=v0.3.0   # use the new tag
+    gh workflow run Docs -f tag=v0.4.0   # use the release tag
     ```
-
-    Then check that <https://blindpenguin.github.io/django-octave/> shows the new pages. The fix is on the [roadmap](../roadmap.md) (item 14).
