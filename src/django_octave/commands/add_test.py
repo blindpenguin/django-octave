@@ -6,11 +6,17 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-from rich.markdown import Markdown
 
-from django_octave.api_parts.test_gen import StubOptions, write_tests
+from django_octave.actions.add_test import ACTION, AddTestArgs
+from django_octave.actions.runner import run_action
 from django_octave.cli import app
-from django_octave.commands._common import console, handle_errors, resolve_target
+from django_octave.commands._common import (
+    DryRunOption,
+    console,
+    handle_errors,
+    plan_renderable,
+    summary_markdown,
+)
 
 
 @app.command("add-test")
@@ -33,6 +39,7 @@ def add_test_cmd(
             "--force", help="Replace existing factory/test files for this model."
         ),
     ] = False,
+    dry_run: DryRunOption = False,
 ) -> None:
     """Create factory-boy factory and pytest stubs for a model."""
     from django_octave.prompts.add_test import resolve_add_test_options
@@ -44,45 +51,18 @@ def add_test_cmd(
         force=force,
     )
     with handle_errors():
-        target = resolve_target(options.path, options.app, options.model)
-        written = write_tests(
-            target.project.root,
-            target.app_dir,
-            options=StubOptions(
-                app_name=target.app,
-                model_name=target.model,
+        result = run_action(
+            ACTION,
+            AddTestArgs(
+                app=options.app,
+                model=options.model,
+                path=options.path,
                 force=options.force,
             ),
-            use_multitenancy=target.project.use_multitenancy,
+            dry_run=dry_run,
         )
-    project, app_dir, app, model = (
-        target.project,
-        target.app_dir,
-        target.app,
-        target.model,
+    console.print(
+        plan_renderable(result)
+        if dry_run
+        else summary_markdown(result, next_heading="Run")
     )
-
-    lines = [
-        f"# Tests for `{app}.{model}`",
-        "",
-        *[f"- Updated `{p.relative_to(project.root)}`" for p in written],
-        "",
-        "## Run",
-        "",
-        "```bash",
-        f"cd {project.root}",
-        "uv run pytest",
-        "```",
-        "",
-    ]
-    views = app_dir / "views.py"
-    if not views.is_file() or f"class {model}ViewSet" not in views.read_text(
-        encoding="utf-8"
-    ):
-        lines.insert(
-            2,
-            f"- No `{model}ViewSet` found — wrote model smoke tests "
-            f"(run `add-viewset` then `add-test --force` for API tests).",
-        )
-        lines.insert(3, "")
-    console.print(Markdown("\n".join(lines)))

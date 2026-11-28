@@ -99,8 +99,13 @@ def project(template_project: Path, tmp_path: Path) -> Path:
     return copy
 
 
+# Commands that never read or write a project, so there is nothing for a newer marker to
+# refuse.
+NO_PROJECT_COMMANDS = {"agent-schema", "agent-install"}
+
+
 def test_every_command_except_new_is_covered_by_the_table() -> None:
-    assert set(COMMANDS) - {"new"} == set(ARGUMENTS)
+    assert set(COMMANDS) - {"new"} - NO_PROJECT_COMMANDS == set(ARGUMENTS)
 
 
 @pytest.mark.parametrize("command", sorted(ARGUMENTS))

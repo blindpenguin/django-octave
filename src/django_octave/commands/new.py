@@ -7,8 +7,17 @@ from typing import Annotated
 
 import typer
 
+from django_octave.actions.new_project import ACTION, NewProjectArgs
+from django_octave.actions.runner import run_action
 from django_octave.cli import app
-from django_octave.commands._common import console, handle_errors
+from django_octave.commands._common import (
+    DryRunOption,
+    console,
+    exit_if_failed,
+    handle_errors,
+    plan_renderable,
+    summary_markdown,
+)
 from django_octave.options import DatabaseChoice
 
 
@@ -86,14 +95,10 @@ def new_project(
             help="Wire Celery + Redis after project create (default: off).",
         ),
     ] = False,
+    dry_run: DryRunOption = False,
 ) -> None:
     """Create a production-ready Django REST API project."""
-    from django_octave.celery_gen import setup_celery
-    from django_octave.frontend_gen import generate_crud_all, setup_frontend
     from django_octave.prompts.new_project import resolve_new_project_options
-    from django_octave.rendering.context import ProjectContext
-    from django_octave.rendering.summary import print_next_steps
-    from django_octave.rendering.writer import render_project_report
 
     options = resolve_new_project_options(
         name=name,
@@ -107,28 +112,27 @@ def new_project(
         force=force,
     )
     with handle_errors():
-        ctx = ProjectContext.from_options(options)
-        report = render_project_report(ctx)
-    if report.overwritten:
-        console.print(
-            f"[yellow]Overwrote {report.overwritten} existing file(s); "
-            "files outside the generated tree were kept.[/yellow]"
+        result = run_action(
+            ACTION,
+            NewProjectArgs(
+                name=options.name,
+                path=options.path,
+                database=options.database,
+                docker=options.docker,
+                multitenancy=options.multitenancy,
+                frontend=options.frontend,
+                register=options.register,
+                crud=options.crud,
+                force=options.force,
+                celery=celery,
+            ),
+            dry_run=dry_run,
         )
-
-    if options.frontend:
-        with handle_errors("Frontend setup failed"):
-            setup_frontend(
-                ctx.target_dir,
-                include_register=options.register,
-                project_name=ctx.project_name,
-                project_slug_name=ctx.project_slug,
-            )
-        if options.crud:
-            with handle_errors("CRUD generation failed"):
-                generate_crud_all(ctx.target_dir, force=False)
-
-    if celery:
-        with handle_errors("Celery setup failed"):
-            setup_celery(ctx.target_dir)
-
-    print_next_steps(ctx)
+    for warning in result.warnings:
+        console.print(f"[yellow]{warning}[/yellow]")
+    exit_if_failed(result)
+    console.print(
+        plan_renderable(result)
+        if dry_run
+        else summary_markdown(result, show_warnings=False)
+    )

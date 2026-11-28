@@ -6,21 +6,18 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-from rich.markdown import Markdown
 
-from django_octave.api_parts.action_gen import (
-    ActionOptions,
-    action_url_hint,
-    parse_http_methods,
-    write_action,
-)
-from django_octave.api_parts.permission_gen import resolve_viewset_class_name
+from django_octave.actions.add_action import ACTION, AddActionArgs
+from django_octave.actions.runner import run_action
 from django_octave.cli import app
-from django_octave.commands._common import console, handle_errors
-from django_octave.naming import validate_app_name
-from django_octave.project.detect import detect_project
-from django_octave.rollback import rollback_on_error
-from django_octave.safe_names import validate_tag, validate_url_name, validate_url_path
+from django_octave.commands._common import (
+    DryRunOption,
+    console,
+    handle_errors,
+    plan_renderable,
+    summary_markdown,
+)
+from django_octave.prompts.add_serializer import csv_to_list
 
 
 @app.command("add-action")
@@ -82,6 +79,7 @@ def add_action_cmd(
         bool,
         typer.Option("--force", help="Replace an existing action method."),
     ] = False,
+    dry_run: DryRunOption = False,
 ) -> None:
     """Add a DRF @action stub to an existing ModelViewSet."""
     from django_octave.prompts.add_action import resolve_add_action_options
@@ -102,60 +100,22 @@ def add_action_cmd(
         force=force,
     )
     with handle_errors():
-        if options.tag is not None:
-            validate_tag(options.tag)
-        if options.url_path is not None:
-            validate_url_path(options.url_path)
-        if options.url_name is not None:
-            validate_url_name(options.url_name)
-        project = detect_project(options.path)
-        app = validate_app_name(options.app)
-        app_dir = project.apps_dir / app
-        if not app_dir.is_dir():
-            raise FileNotFoundError(
-                f"App apps.{app} not found. Run: django-octave add {app}"
-            )
-        method_list = parse_http_methods(options.methods, detail=options.detail)
-        vs_class = resolve_viewset_class_name(options.viewset)
-        with rollback_on_error(project.root):
-            views_path = write_action(
-                app_dir,
-                options=ActionOptions(
-                    app_name=app,
-                    viewset=options.viewset,
-                    action_name=options.action_name,
-                    detail=options.detail,
-                    methods=method_list,
-                    url_path=options.url_path,
-                    url_name=options.url_name,
-                    permission=options.permission,
-                    serializer=options.serializer,
-                    tag=options.tag,
-                    force=options.force,
-                ),
-            )
-
-    hint = action_url_hint(
-        app_name=app,
-        viewset_class=vs_class,
-        action_name=options.action_name,
-        detail=options.detail,
-        url_path=options.url_path,
-    )
-    kind = "detail" if options.detail else "list"
-    console.print(
-        Markdown(
-            "\n".join(
-                [
-                    f"# Action `{options.action_name}` on `{vs_class}`",
-                    "",
-                    f"- Updated `{views_path.relative_to(project.root)}`",
-                    f"- Kind: `{kind}` · methods: `{', '.join(method_list)}`",
-                    f"- Route shape: `{hint}`",
-                    "",
-                    "Router registration is unchanged; `@action` is auto-discovered.",
-                    "",
-                ]
-            )
+        result = run_action(
+            ACTION,
+            AddActionArgs(
+                app=options.app,
+                viewset=options.viewset,
+                action_name=options.action_name,
+                detail=options.detail,
+                methods=csv_to_list(options.methods),
+                url_path=options.url_path,
+                url_name=options.url_name,
+                permission=options.permission,
+                serializer=options.serializer,
+                tag=options.tag,
+                path=options.path,
+                force=options.force,
+            ),
+            dry_run=dry_run,
         )
-    )
+    console.print(plan_renderable(result) if dry_run else summary_markdown(result))

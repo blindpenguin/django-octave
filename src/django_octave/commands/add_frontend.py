@@ -6,13 +6,18 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-from rich.markdown import Markdown
 
+from django_octave.actions.add_frontend import ACTION, AddFrontendArgs
+from django_octave.actions.runner import run_action
 from django_octave.cli import app
-from django_octave.commands._common import console, handle_errors
-from django_octave.frontend_gen import generate_crud_all, setup_frontend
-from django_octave.project.detect import detect_project
-from django_octave.rollback import rollback_on_error
+from django_octave.commands._common import (
+    DryRunOption,
+    console,
+    exit_if_failed,
+    handle_errors,
+    plan_renderable,
+    summary_markdown,
+)
 
 
 @app.command("add-frontend")
@@ -39,6 +44,7 @@ def add_frontend_cmd(
         bool,
         typer.Option("--force", help="Refresh frontend even if already present."),
     ] = False,
+    dry_run: DryRunOption = False,
 ) -> None:
     """Scaffold a Vue 3 + Vite + Nuxt UI frontend wired to JWT auth."""
     from django_octave.prompts.add_frontend import resolve_add_frontend_options
@@ -50,61 +56,15 @@ def add_frontend_cmd(
         force=force,
     )
     with handle_errors():
-        project = detect_project(options.path)
-        with rollback_on_error(project.root):
-            written = setup_frontend(
-                project.root,
-                include_register=options.register,
+        result = run_action(
+            ACTION,
+            AddFrontendArgs(
+                path=options.path,
+                register=options.register,
+                crud=options.crud,
                 force=options.force,
-            )
-
-    crud_skips: list[str] = []
-    crud_warnings: list[str] = []
-    if options.crud:
-        # A failing CRUD step undoes only itself: the frontend above stays, as before.
-        with handle_errors("CRUD generation failed"), rollback_on_error(project.root):
-            crud_written, crud_warnings, crud_skips = generate_crud_all(
-                project.root,
-                force=options.force,
-            )
-            written.extend(crud_written)
-
-    rel = sorted({str(p.relative_to(project.root)) for p in written if p.exists()})
-    lines = [
-        "# Frontend configured",
-        "",
-        *[f"- Updated `{r}`" for r in rel],
-        "",
-    ]
-    if crud_warnings or crud_skips:
-        lines.extend(["## Notes", ""])
-        lines.extend(f"- {w}" for w in crud_warnings)
-        lines.extend(f"- Skipped: {s}" for s in crud_skips)
-        lines.append("")
-    lines.extend(
-        [
-            "## Next steps",
-            "",
-            "```bash",
-            "cd frontend",
-            "pnpm install",
-            "pnpm dev",
-            "```",
-            "",
-            "API: ensure Django is running (e.g. `uv run python manage.py runserver`) "
-            "and `VITE_API_BASE_URL` points at it (see `frontend/.env.example`).",
-            "",
-        ]
-    )
-    if (project.root / "docker-compose.yml").is_file():
-        lines.extend(
-            [
-                "With Docker:",
-                "",
-                "```bash",
-                "docker compose up web frontend",
-                "```",
-                "",
-            ]
+            ),
+            dry_run=dry_run,
         )
-    console.print(Markdown("\n".join(lines)))
+    exit_if_failed(result)
+    console.print(plan_renderable(result) if dry_run else summary_markdown(result))

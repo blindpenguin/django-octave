@@ -219,7 +219,7 @@ def test_a_command_that_would_write_broken_python_is_rolled_back(
         return app_dir / "permissions.py"
 
     monkeypatch.setattr(
-        "django_octave.commands.add_permission.write_permission", broken_write
+        "django_octave.actions.add_permission.write_permission", broken_write
     )
     before = _tree(project)
 

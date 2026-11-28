@@ -6,8 +6,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from django_octave.options import DatabaseChoice
-from django_octave.prompts.new_project import NewProjectOptions
+from django_octave.options import DatabaseChoice, NewProjectOptions
 from django_octave.rendering import versions
 from django_octave.safe_names import validate_project_name
 

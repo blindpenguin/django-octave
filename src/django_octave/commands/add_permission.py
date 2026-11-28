@@ -6,24 +6,19 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-from rich.markdown import Markdown
 
-from django_octave.api_parts.ownership_gen import apply_owner_scoping
-from django_octave.api_parts.permission_gen import (
-    PRESETS,
-    PermissionOptions,
-    resolve_viewset_class_name,
-    validate_preset,
-    viewset_has_tenant_mixin,
-    wire_permission_to_viewset,
-    write_permission,
-)
+from django_octave.actions.add_permission import ACTION, AddPermissionArgs
+from django_octave.actions.runner import run_action
+from django_octave.api_parts.permission_gen import PRESETS
 from django_octave.cli import app
-from django_octave.commands._common import console, err_console, handle_errors
-from django_octave.naming import validate_app_name, validate_model_name
-from django_octave.project.detect import detect_project
-from django_octave.rollback import rollback_on_error
-from django_octave.safe_names import validate_owner_attr
+from django_octave.commands._common import (
+    DryRunOption,
+    console,
+    err_console,
+    handle_errors,
+    plan_renderable,
+    summary_markdown,
+)
 
 
 @app.command("add-permission")
@@ -72,6 +67,7 @@ def add_permission_cmd(
         bool,
         typer.Option("--force", help="Replace an existing permission class."),
     ] = False,
+    dry_run: DryRunOption = False,
 ) -> None:
     """Create or refresh a DRF BasePermission subclass in permissions.py."""
     from django_octave.prompts.add_permission import resolve_add_permission_options
@@ -86,79 +82,25 @@ def add_permission_cmd(
         path=path,
         force=force,
     )
-    scoping_notes: list[str] = []
     with handle_errors():
-        validate_owner_attr(options.owner_attr)
-        project = detect_project(options.path)
-        app = validate_app_name(options.app)
-        # Reuse PascalCase validator (IsOwner, IsStaffOrRead, …)
-        name = validate_model_name(options.class_name)
-        preset_name = validate_preset(
-            options.preset, use_multitenancy=project.use_multitenancy
+        result = run_action(
+            ACTION,
+            AddPermissionArgs(
+                app=options.app,
+                class_name=options.class_name,
+                preset=options.preset,
+                owner_attr=options.owner_attr,
+                viewset=options.viewset,
+                append=options.append,
+                path=options.path,
+                force=options.force,
+            ),
+            dry_run=dry_run,
         )
-        app_dir = project.apps_dir / app
-        if not app_dir.is_dir():
-            raise FileNotFoundError(
-                f"App apps.{app} not found. Run: django-octave add {app}"
-            )
-        with rollback_on_error(project.root):
-            perm_path = write_permission(
-                app_dir,
-                options=PermissionOptions(
-                    app_name=app,
-                    class_name=name,
-                    preset=preset_name,
-                    owner_attr=options.owner_attr,
-                    viewset=options.viewset,
-                    append=options.append,
-                    force=options.force,
-                ),
-            )
-            wired: str | None = None
-            if options.viewset:
-                vs = resolve_viewset_class_name(options.viewset)
-                wire_permission_to_viewset(
-                    app_dir / "views.py",
-                    app_name=app,
-                    viewset_class=vs,
-                    permission_class=name,
-                    append=options.append,
-                )
-                wired = vs
-                if preset_name == "owner":
-                    scoping_notes = apply_owner_scoping(
-                        app_dir, viewset_class=vs, owner_attr=options.owner_attr
-                    )
-                if preset_name == "tenant_member" and not viewset_has_tenant_mixin(
-                    app_dir / "views.py", vs
-                ):
-                    err_console.print(
-                        f"[yellow]{vs} has no TenantScopedMixin, so tenant_member will "
-                        f"deny every request. Add it first in the class bases "
-                        f"(from apps.core.tenancy import TenantScopedMixin).[/yellow]"
-                    )
-
-    lines = [
-        f"# Permission `{name}`",
-        "",
-        f"- Preset: `{preset_name}`",
-        f"- Updated `{perm_path.relative_to(project.root)}`",
-    ]
-    if wired:
-        lines.append(f"- Wired to `{wired}` (`append={options.append}`)")
-    lines.extend(f"- {note}" for note in scoping_notes)
-    next_steps = [
-        f"django-octave add-viewset {app} YourModel --permission {name} --force"
-    ]
-    lines.extend(["", "## Next steps", ""])
-    if preset_name == "owner" and not wired:
-        lines.extend(
-            [
-                "This class only checks single objects. To also limit list endpoints to the "
-                "owner's rows and set the owner on the server, wire it with `--viewset` or "
-                "create the viewset with this permission (both add `OwnerScopedMixin`):",
-                "",
-            ]
-        )
-    lines.extend(["```bash", *next_steps, "```", ""])
-    console.print(Markdown("\n".join(lines)))
+    for warning in result.warnings:
+        err_console.print(f"[yellow]{warning}[/yellow]")
+    console.print(
+        plan_renderable(result)
+        if dry_run
+        else summary_markdown(result, show_warnings=False)
+    )

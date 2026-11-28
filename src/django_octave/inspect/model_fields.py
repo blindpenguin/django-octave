@@ -251,6 +251,19 @@ def _collect_from_class(node: cst.ClassDef) -> ModelFieldInfo:
     )
 
 
+def list_model_names(source: str) -> list[str]:
+    """Names of the classes defined at the top level of ``source``, in file order.
+
+    Raises:
+        ModelWriteError: if source cannot be parsed.
+    """
+    try:
+        module = cst.parse_module(source)
+    except cst.ParserSyntaxError as exc:
+        raise ModelWriteError(f"Could not parse models.py: {exc}") from exc
+    return [node.name.value for node in module.body if isinstance(node, cst.ClassDef)]
+
+
 def inspect_model_fields(source: str, model_name: str) -> ModelFieldInfo:
     """Parse ``source`` and return field info for ``model_name``.
 

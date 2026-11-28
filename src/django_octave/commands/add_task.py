@@ -6,15 +6,17 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-from rich.markdown import Markdown
 
-from django_octave.celery_gen import write_task
-from django_octave.celery_gen.task_gen import TaskOptions, validate_task_name
+from django_octave.actions.add_task import ACTION, AddTaskArgs
+from django_octave.actions.runner import run_action
 from django_octave.cli import app
-from django_octave.commands._common import console, handle_errors
-from django_octave.naming import validate_app_name
-from django_octave.project.detect import detect_project
-from django_octave.rollback import rollback_on_error
+from django_octave.commands._common import (
+    DryRunOption,
+    console,
+    handle_errors,
+    plan_renderable,
+    summary_markdown,
+)
 
 
 @app.command("add-task")
@@ -47,6 +49,7 @@ def add_task_cmd(
         bool,
         typer.Option("--force", help="Replace an existing task / schedule entry."),
     ] = False,
+    dry_run: DryRunOption = False,
 ) -> None:
     """Create or refresh a Celery shared_task in apps/<app>/tasks.py."""
     from django_octave.prompts.add_task import resolve_add_task_options
@@ -61,39 +64,17 @@ def add_task_cmd(
         force=force,
     )
     with handle_errors():
-        project = detect_project(options.path)
-        app = validate_app_name(options.app)
-        name = validate_task_name(options.task_name)
-        with rollback_on_error(project.root):
-            tasks_path = write_task(
-                project.root,
-                options=TaskOptions(
-                    app_name=app,
-                    task_name=name,
-                    bind=options.bind,
-                    every=options.every,
-                    crontab=options.crontab,
-                    force=options.force,
-                ),
-            )
-
-    lines = [
-        f"# Task `{name}`",
-        "",
-        f"- Updated `{tasks_path.relative_to(project.root)}`",
-    ]
-    if options.every is not None or options.crontab is not None:
-        lines.append(f"- Beat schedule key `{app}.{name}` in `config/celery.py`")
-    lines.extend(
-        [
-            "",
-            "## Next steps",
-            "",
-            "```bash",
-            "uv run celery -A config worker -l INFO",
-            "uv run celery -A config beat -l INFO",
-            "```",
-            "",
-        ]
-    )
-    console.print(Markdown("\n".join(lines)))
+        result = run_action(
+            ACTION,
+            AddTaskArgs(
+                app=options.app,
+                task_name=options.task_name,
+                bind=options.bind,
+                every=options.every,
+                crontab=options.crontab,
+                path=options.path,
+                force=options.force,
+            ),
+            dry_run=dry_run,
+        )
+    console.print(plan_renderable(result) if dry_run else summary_markdown(result))

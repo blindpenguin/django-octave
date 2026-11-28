@@ -73,3 +73,33 @@ def test_errors_domain_exception_keeps_its_builtin_base(
     else:
         assert issubclass(exc, ValueError)
         assert not issubclass(exc, FileExistsError)
+
+
+def test_errors_code_defaults_to_the_class_name() -> None:
+    class RenamedLaterError(OctaveError, ValueError):
+        pass
+
+    assert OctaveError.code == "OctaveError"
+    assert RenamedLaterError.code == "RenamedLaterError"
+
+
+def test_errors_code_can_be_pinned_and_is_inherited_by_subclasses() -> None:
+    class PinnedError(OctaveError, ValueError):
+        code = "stable_code"
+
+    class ChildError(PinnedError):
+        pass
+
+    assert PinnedError.code == "stable_code"
+    # A subclass without its own code gets its own class name, not the parent's pin.
+    assert ChildError.code == "ChildError"
+    assert PinnedError("x").code == "stable_code"
+
+
+def test_errors_new_shared_exceptions_keep_value_error_base() -> None:
+    from django_octave.errors import MissingArgumentError, PathOutsideRootError
+
+    for exc in (MissingArgumentError, PathOutsideRootError):
+        assert issubclass(exc, OctaveError)
+        assert issubclass(exc, ValueError)
+        assert exc.code == exc.__name__

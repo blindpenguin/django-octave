@@ -3,32 +3,21 @@
 from __future__ import annotations
 
 import sys
-from dataclasses import dataclass
 from pathlib import Path
 
 import typer
 from rich.console import Console
 from rich.prompt import Confirm, Prompt
 
-from django_octave.options import DatabaseChoice
+from django_octave.options import DatabaseChoice, NewProjectOptions
 from django_octave.safe_names import InvalidProjectNameError, validate_project_name
 
 console = Console(stderr=True)
 
-
-@dataclass(frozen=True, slots=True)
-class NewProjectOptions:
-    """Resolved options for project creation (flags + prompts)."""
-
-    name: str
-    path: Path
-    database: DatabaseChoice
-    docker: bool
-    multitenancy: bool
-    frontend: bool
-    register: bool
-    crud: bool
-    force: bool
+__all__ = [
+    "NewProjectOptions",
+    "resolve_new_project_options",
+]  # the first moved to options
 
 
 def resolve_new_project_options(
