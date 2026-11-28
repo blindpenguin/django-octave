@@ -104,6 +104,14 @@ None of these is a vulnerability; each is something users will run into. The lis
     - `dev-start` — **done**: generated `scripts/dev.py` (see [Starting the project](concepts/dev-start.md)); not yet added to projects generated earlier without a frontend.  
 17. **Agent guidance gaps found while testing with local models** — done: the generated instructions and the skill now say to run Python through `uv run`. Open: an `opencode` target for `agent-install` (see item 15), and an `agent-install` check or warning when the server command is not on `PATH`.  
 
+18. **VS Code extension** — an idea, not yet scoped. A plugin that puts the generators inside the editor, so a developer does not need the terminal or an AI agent for the common steps. Points to settle before a spec:
+    - what it offers: command-palette entries for the generators (`add`, `add-model`, `add-viewset`, `add-frontend-crud`, …) with forms for their options, the field syntax with completion for `name:type:option=value`, and a project view built from `inspect_project` (apps, models, options from `.octave.toml`);
+    - **preview first**: every generator already has `--dry-run` with a diff per file, so the extension can show that diff in the editor's diff view and write only after confirmation;
+    - how it talks to django-octave: the CLI (`django-octave ... --dry-run`), or the MCP server (`django-octave-mcp`), whose tools and JSON results already have a schema (`agent-schema`) the forms could be generated from, so the extension does not repeat the options by hand;
+    - how it finds the tool: a global `uv tool install`, `uvx`, or the project's own environment (the PyPI item above matters here);
+    - whether it also writes the VS Code files for AI assistants that `agent-install` already knows (Copilot and the MCP entry in `.vscode/`), and whether it starts `scripts/dev.py` from a task;
+    - scope and upkeep: a separate repository or `editors/vscode/` in this one, the publishing route and account for the extension marketplace, and who maintains it. None of these has been checked.  
+
 ## Suggested priority
 
 1. `doctor` / `check` · hardening · Sentry / health  
