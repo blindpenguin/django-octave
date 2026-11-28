@@ -83,3 +83,11 @@ def test_tenant_list_scenarios_pass(project: Path) -> None:
     done = _run(["uv", "run", "pytest", "-q", "tests/test_tenant_list.py"], project)
 
     assert done.returncode == 0, done.stdout + done.stderr
+
+
+def test_the_doctor_finds_no_error_in_the_generated_project(project: Path) -> None:
+    from django_octave.doctor import diagnose
+
+    report = diagnose(project)
+
+    assert report.summary["error"] == 0, report.as_dict()

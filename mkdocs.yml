@@ -74,6 +74,7 @@ nav:
       - add-task: commands/add-task.md
       - add-frontend: commands/add-frontend.md
       - add-frontend-crud: commands/add-frontend-crud.md
+      - doctor: commands/doctor.md
       - agent-install: commands/agent-install.md
       - agent-schema: commands/agent-schema.md
   - Agents:

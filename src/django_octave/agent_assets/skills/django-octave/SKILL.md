@@ -41,6 +41,7 @@ A generated project is a uv project. Run its Python through uv (`uv run python m
 | `add_task` | `django-octave add-task` | Create or refresh a Celery shared_task in apps/<app>/tasks.py. |
 | `add_test` | `django-octave add-test` | Create factory-boy factory and pytest stubs for a model. |
 | `add_viewset` | `django-octave add-viewset` | Create or refresh a DRF ModelViewSet and ensure router registration. |
+| `check_project` | none | Check a generated project's structure by reading its files: layout, INSTALLED_APPS and URLs, API parts, multitenancy, the frontend and recorded agents. Each finding has a code, a severity (error, warning, info), a path, a message and a hint. Changes nothing, runs no project code. |
 | `inspect_project` | none | Describe a django-octave project: the generator version and options recorded in .octave.toml, whether it has multitenancy, a frontend and Celery, and each app with its models, fields and relations. Changes nothing. |
 | `list_field_types` | none | List the field types and options accepted in model field declarations (name:type[:options]), with an example of each. |
 | `new_project` | `django-octave new` | Create a production-ready Django REST API project. |

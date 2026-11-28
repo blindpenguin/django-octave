@@ -1,0 +1,12 @@
+                                                                                                    
+ Usage: django-octave doctor [OPTIONS]                                                              
+                                                                                                    
+ Check a project's structure by reading its files (changes nothing, runs no code).                  
+                                                                                                    
+╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮
+│ --path          <path>  Project root (default: current directory). [default: .]                  │
+│ --strict        <bool>  Also exit with status 1 when there are warnings (default: errors only).  │
+│ --json          <bool>  Print the report as JSON and nothing else.                               │
+│ --help          <bool>  Show this message and exit.                                              │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+

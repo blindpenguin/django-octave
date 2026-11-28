@@ -39,7 +39,7 @@ INVERTED: dict[tuple[str, str], str] = {
     ("add_admin", "no_date_hierarchy"): "date_hierarchy",
 }
 # Commands that are not generators, so they have no action.
-NON_ACTION_COMMANDS = frozenset({"agent-schema", "agent-install"})
+NON_ACTION_COMMANDS = frozenset({"agent-schema", "agent-install", "doctor", "check"})
 # CLI parameters that are not arguments of the action.
 CLI_ONLY = frozenset({"dry_run"})
 # CLI comma-separated strings that the command turns into the action's list fields.

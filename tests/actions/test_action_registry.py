@@ -243,8 +243,8 @@ def test_tool_description_of_a_read_only_action_is_just_its_summary() -> None:
 # --- queries ------------------------------------------------------------------------
 
 
-def test_the_registry_has_two_read_only_queries_next_to_the_actions() -> None:
-    assert sorted(QUERIES) == ["inspect_project", "list_field_types"]
+def test_the_registry_has_three_read_only_queries_next_to_the_actions() -> None:
+    assert sorted(QUERIES) == ["check_project", "inspect_project", "list_field_types"]
     assert sorted(TOOLS) == sorted([*ACTIONS, *QUERIES])
     assert [t.name for t in all_tools()] == sorted(TOOLS)
     assert not set(ACTIONS) & set(QUERIES)
@@ -306,7 +306,7 @@ def test_every_other_module_of_the_package_defines_a_tool() -> None:
     modules = {m.name for m in pkgutil.iter_modules(package.__path__)}
     tool_modules = modules - HELPER_MODULES
 
-    assert len(tool_modules) == len(TOOLS) == 15
+    assert len(tool_modules) == len(TOOLS) == 16
     assert HELPER_MODULES <= modules
 
 

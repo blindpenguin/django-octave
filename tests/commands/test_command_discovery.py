@@ -79,4 +79,5 @@ def test_discovery_registers_every_real_command() -> None:
     imported = import_command_modules(commands)
 
     assert "_common" not in imported
-    assert len(imported) == len(app.registered_commands)
+    # A module may register an alias (`check` is a hidden alias of `doctor`).
+    assert len(imported) == len({c.callback for c in app.registered_commands})

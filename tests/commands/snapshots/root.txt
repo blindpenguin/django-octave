@@ -25,6 +25,8 @@
 │ agent-install      Set up an AI coding agent: install the django-octave skill and MCP server     │
 │                    config.                                                                       │
 │ agent-schema       Print every generator as a tool definition (JSON) for function-calling APIs.  │
+│ doctor             Check a project's structure by reading its files (changes nothing, runs no    │
+│                    code).                                                                        │
 │ new                Create a production-ready Django REST API project.                            │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 

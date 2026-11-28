@@ -20,6 +20,7 @@ SNAPSHOTS = Path(__file__).parent / "snapshots"
 COMMANDS = [
     "agent-install",
     "agent-schema",
+    "doctor",
     "add",
     "add-action",
     "add-admin",
@@ -61,6 +62,9 @@ def test_cli_help_command_matches_snapshot(command: str) -> None:
 
 
 def test_cli_help_snapshot_covers_every_registered_command() -> None:
-    registered = sorted(c.name for c in app.registered_commands if c.name)
+    # `check` is a hidden alias of `doctor`: it has no help page of its own.
+    registered = sorted(
+        c.name for c in app.registered_commands if c.name and not c.hidden
+    )
 
     assert registered == sorted(COMMANDS)

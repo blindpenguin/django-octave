@@ -54,7 +54,7 @@ def test_agent_schema_tool_names_equal_the_registry(schema_format: str) -> None:
     tools = _tools("--format", schema_format)
 
     assert [_name(t) for t in tools] == sorted(TOOLS)
-    assert len(tools) == len(ACTIONS) + len(QUERIES) == 15
+    assert len(tools) == len(ACTIONS) + len(QUERIES) == 16
     assert all(TOOL_NAME.match(_name(t)) for t in tools)
 
 

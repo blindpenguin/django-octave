@@ -101,7 +101,9 @@ def project(template_project: Path, tmp_path: Path) -> Path:
 
 # Commands that never read or write a project, so there is nothing for a newer marker to
 # refuse.
-NO_PROJECT_COMMANDS = {"agent-schema", "agent-install"}
+# `doctor` (and its alias `check`) reads a project but reports a newer marker as a
+# finding instead of refusing, so it can say what else is wrong.
+NO_PROJECT_COMMANDS = {"agent-schema", "agent-install", "doctor", "check"}
 
 
 def test_every_command_except_new_is_covered_by_the_table() -> None:

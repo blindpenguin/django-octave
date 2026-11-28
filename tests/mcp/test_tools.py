@@ -538,3 +538,34 @@ def test_new_project_refuses_an_unknown_agent_before_writing(
 
     assert result.is_error is True
     assert not (root / "demo").exists()
+
+
+def test_check_project_reports_findings_and_changes_nothing(
+    config: McpConfig, root: Path, tree
+) -> None:
+    (root / "proj" / ".octave.toml").unlink()
+    before = tree(root)
+
+    result = call_tool("check_project", {"path": "proj"}, config)
+
+    assert result.is_error is False
+    assert result.data["ok"] is True  # type: ignore[index]
+    assert [f["code"] for f in result.data["findings"]] == ["marker.missing"]  # type: ignore[index]
+    assert tree(root) == before
+    assert str(root) not in json.dumps(result.data)
+
+
+def test_check_project_is_confined_to_the_root(config: McpConfig, root: Path) -> None:
+    result = call_tool("check_project", {"path": "../elsewhere"}, config)
+
+    assert result.is_error is True
+
+
+def test_check_project_strict_makes_a_warning_fail(
+    config: McpConfig, root: Path
+) -> None:
+    (root / "proj" / ".octave.toml").unlink()
+
+    result = call_tool("check_project", {"path": "proj", "strict": True}, config)
+
+    assert result.data["ok"] is False  # type: ignore[index]

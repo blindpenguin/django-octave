@@ -356,6 +356,19 @@ CLI: `django-octave add-viewset [OPTIONS] [app_name] [model_name]`
 | `--force` | Replace an existing viewset class. |
 | `--dry-run` | Show what would change and write nothing. |
 
+## `check_project`
+
+Check a generated project's structure by reading its files: layout, INSTALLED_APPS and URLs, API parts, multitenancy, the frontend and recorded agents. Each finding has a code, a severity (error, warning, info), a path, a message and a hint. Changes nothing, runs no project code.
+
+Read-only: changes nothing.
+
+| Argument | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `path` | string | no | `.` | Project root. A relative path resolves against the root the tool runs in (default: that root). |
+| `strict` | boolean | no | `false` | Also treat warnings as failing: `ok` is false when there is any warning. |
+
+CLI: none (this tool is only offered by the MCP server).
+
 ## `inspect_project`
 
 Describe a django-octave project: the generator version and options recorded in .octave.toml, whether it has multitenancy, a frontend and Celery, and each app with its models, fields and relations. Changes nothing.
