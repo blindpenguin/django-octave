@@ -17,6 +17,12 @@ dependencies = [
 
 [project.scripts]
 django-octave = "django_octave:main"
+django-octave-mcp = "django_octave.mcp.server:main"
+
+[project.optional-dependencies]
+mcp = [
+    "mcp>=2.3,<3",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
@@ -24,6 +30,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "jsonschema>=4.26.0",
     "mkdocs-material>=9,<10",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
