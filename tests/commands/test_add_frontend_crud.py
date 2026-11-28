@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 from typer.testing import CliRunner
@@ -108,9 +109,11 @@ def test_add_frontend_crud_generate_refuse_force(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
     page_dir = root / "frontend" / "src" / "pages" / "recipes"
     assert (page_dir / "ListView.vue").is_file()
-    create = (page_dir / "CreateView.vue").read_text(encoding="utf-8")
-    assert "/api/categories/" in create
-    assert "USelect" in create or "select" in create.lower()
+    config = (root / "frontend" / "src" / "models" / "recipes.ts").read_text(
+        encoding="utf-8"
+    )
+    assert "/api/categories/" in config
+    assert (root / "frontend" / "src" / "lib" / "CrudForm.vue").is_file()
 
     refused = runner.invoke(
         app,
@@ -221,3 +224,45 @@ def test_add_frontend_bulk_crud(tmp_path: Path) -> None:
     )
     assert "recipes-list" in router
     assert "categories-list" in router
+
+
+def test_a_dry_run_lists_the_library_and_the_config_and_writes_nothing(
+    tmp_path: Path,
+) -> None:
+    root = _project_with_recipe(tmp_path)
+    shutil.rmtree(root / "frontend" / "src" / "lib")
+
+    result = runner.invoke(
+        app,
+        ["add-frontend-crud", "recipes", "Recipe", "--path", str(root), "--dry-run"],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "CrudForm.vue" in result.output
+    assert "recipes.ts" in result.output
+    assert not (root / "frontend" / "src" / "lib").exists()
+    assert not (root / "frontend" / "src" / "models").exists()
+
+
+def test_a_project_without_the_library_gets_it_and_keeps_an_edited_one(
+    tmp_path: Path,
+) -> None:
+    root = _project_with_recipe(tmp_path)
+    lib = root / "frontend" / "src" / "lib"
+    shutil.rmtree(lib)
+
+    first = runner.invoke(
+        app, ["add-frontend-crud", "recipes", "Recipe", "--path", str(root)]
+    )
+    assert first.exit_code == 0, first.output
+    assert (lib / "CrudList.vue").is_file()
+
+    (lib / "labels.ts").write_text(
+        "// django-octave:lib 1\n// mine\n", encoding="utf-8"
+    )
+    second = runner.invoke(
+        app,
+        ["add-frontend-crud", "recipes", "Category", "--path", str(root)],
+    )
+    assert second.exit_code == 0, second.output
+    assert (lib / "labels.ts").read_text(encoding="utf-8").endswith("// mine\n")

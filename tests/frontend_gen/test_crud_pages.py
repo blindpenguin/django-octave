@@ -65,25 +65,27 @@ def test_render_crud_pages(tmp_path: Path) -> None:
     assert (page_dir / "DetailView.vue").is_file()
     assert (page_dir / "CreateView.vue").is_file()
     assert (page_dir / "EditView.vue").is_file()
-    assert (root / "frontend" / "src" / "composables" / "useCrudResource.ts").is_file()
-    create = (page_dir / "CreateView.vue").read_text(encoding="utf-8")
-    assert "/api/categories/" in create
-    assert "from '../../api/client'" in create
-    assert "unwrapList" in create
-    assert (
-        ":label=\"'Title'\"" in create
-        or "label=\"'Title'\"" in create
-        or "'Title'" in create
+    config = (root / "frontend" / "src" / "models" / "recipes.ts").read_text(
+        encoding="utf-8"
     )
-    list_view = (page_dir / "ListView.vue").read_text(encoding="utf-8")
-    assert "UTable" not in list_view
-    assert "primaryLabel" in list_view
-    assert "secondaryText" in list_view
-    assert "i-lucide-chevron-right" in list_view
-    assert "row['title']" in list_view or "title" in list_view
-    assert "AppLayout" not in list_view
-    assert "AppLayout" not in create
+    assert "collection: '/api/recipes/'" in config
+    assert "collection: '/api/categories/'" in config  # the FK relation
+    assert "label: 'Title'" in config
+    assert "export const config: CrudConfig" in config
+    # The pages are thin: they use the shared library and hold no logic of their own.
+    pages = {
+        name: (page_dir / name).read_text(encoding="utf-8")
+        for name in ("ListView.vue", "DetailView.vue", "CreateView.vue", "EditView.vue")
+    }
+    for name, text in pages.items():
+        assert "from '../../lib/Crud" in text, name
+        assert "from '../../models/recipes'" in text, name
+        for logic in ("primaryLabel", "unwrapList", "apiJson", "onMounted"):
+            assert logic not in text, (name, logic)
+        assert len(text.splitlines()) <= 30, name
     assert any(p.name == "CreateView.vue" for p in written)
+    assert any(p.name == "recipes.ts" for p in written)
+    assert not (root / "frontend" / "src" / "composables").exists()
 
     cat = ResourceSpec(
         app_name="recipes",
@@ -95,12 +97,10 @@ def test_render_crud_pages(tmp_path: Path) -> None:
     )
     cat_enriched, _ = enrich_resource(root, cat)
     render_crud_pages(root / "frontend", cat_enriched, force=True)
-    cat_create = (
-        root / "frontend" / "src" / "pages" / "categories" / "CreateView.vue"
-    ).read_text(encoding="utf-8")
-    assert "apiJson" not in cat_create
-    assert "unwrapList" not in cat_create
-    assert "onMounted" not in cat_create
+    cat_config = (root / "frontend" / "src" / "models" / "categories.ts").read_text(
+        encoding="utf-8"
+    )
+    assert "relation:" not in cat_config  # a model without FKs has no relations
 
     with pytest.raises(FileExistsError):
         render_crud_pages(root / "frontend", enriched)

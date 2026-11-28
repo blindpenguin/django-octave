@@ -80,18 +80,6 @@ def create_crud_environment() -> Environment:
     )
 
 
-def ensure_crud_composable(frontend_dir: Path, *, force: bool = False) -> Path:
-    """Write shared useCrudResource composable once."""
-    dest = frontend_dir / "src" / "composables" / "useCrudResource.ts"
-    if dest.is_file() and not force:
-        return dest
-    env = create_crud_environment()
-    text = env.get_template("composables/useCrudResource.ts.j2").render()
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(text, encoding="utf-8")
-    return dest
-
-
 def render_crud_pages(
     frontend_dir: Path,
     spec: ResourceSpec,
@@ -115,7 +103,13 @@ def render_crud_pages(
     ctx = _template_context(spec)
     written: list[Path] = []
 
-    written.append(ensure_crud_composable(frontend_dir, force=False))
+    models_dir = frontend_dir / "src" / "models"
+    models_dir.mkdir(parents=True, exist_ok=True)
+    config = models_dir / f"{spec.model_plural}.ts"
+    config.write_text(
+        env.get_template("models/config.ts.j2").render(ctx), encoding="utf-8"
+    )
+    written.append(config)
 
     page_dir.mkdir(parents=True, exist_ok=True)
     for dest_name, template_name in _PAGE_TEMPLATES:

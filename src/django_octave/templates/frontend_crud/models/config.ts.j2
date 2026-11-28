@@ -1,0 +1,24 @@
+import type { CrudConfig } from '../lib/types'
+
+export const config: CrudConfig = {
+  name: '{{ model_name }}',
+  route: '{{ model_plural }}',
+  collection: '{{ api_collection }}',
+  fields: [
+{% for f in fields %}
+    {
+      name: '{{ f.name }}',
+      kind: '{{ f.kind }}',
+      label: '{{ f.label }}',
+      required: {{ 'true' if f.required else 'false' }},
+{% if f.kind == 'fk' %}
+      relation: { collection: '/api/{{ f.related_plural }}/', labelField: '{{ f.related_label_field }}' },
+{% endif %}
+    },
+{% endfor %}
+  ],
+  list: {
+    primary: '{{ primary_field }}',
+    secondary: [{% for f in secondary_fields %}'{{ f.name }}'{% if not loop.last %}, {% endif %}{% endfor %}],
+  },
+}

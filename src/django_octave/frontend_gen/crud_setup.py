@@ -10,6 +10,7 @@ from django_octave.frontend_gen.crud_discover import (
     require_resource,
 )
 from django_octave.frontend_gen.crud_fields import enrich_resource
+from django_octave.frontend_gen.crud_lib import ensure_lib
 from django_octave.frontend_gen.crud_pages import render_crud_pages
 from django_octave.frontend_gen.crud_types import ResourceSpec
 from django_octave.frontend_gen.crud_wire import (
@@ -81,7 +82,12 @@ def generate_crud(
     if enriched.skip_reason:
         raise CrudSetupError(enriched.skip_reason)
 
-    written = render_crud_pages(_frontend_dir(root), enriched, force=force)
+    lib_written, lib_warnings = ensure_lib(_frontend_dir(root))
+    warnings.extend(lib_warnings)
+    written = [
+        *lib_written,
+        *render_crud_pages(_frontend_dir(root), enriched, force=force),
+    ]
     written.extend(wire_crud(_frontend_dir(root), _specs_for_wiring(root, [enriched])))
     return written, warnings
 
@@ -105,6 +111,10 @@ def generate_crud_all(
     warnings: list[str] = []
     skips: list[str] = []
     generated: list[ResourceSpec] = []
+
+    lib_written, lib_warnings = ensure_lib(_frontend_dir(root))
+    written.extend(lib_written)
+    warnings.extend(lib_warnings)
 
     for spec in discover_resources(root):
         if spec.skip_reason:

@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 from django_octave.frontend_gen.crud_discover import discover_app_resources
 from django_octave.frontend_gen.crud_fields import enrich_resource
 from django_octave.frontend_gen.crud_pages import render_crud_pages
@@ -115,23 +113,35 @@ def test_without_owner_scoping_the_owner_fk_stays_editable(tmp_path: Path) -> No
     assert enriched.owner_field is None
 
 
-def test_rendered_pages_show_the_owner_but_do_not_edit_it(tmp_path: Path) -> None:
+def _config(root: Path) -> str:
+    return (root / "frontend" / "src" / "models" / "notes.ts").read_text(
+        encoding="utf-8"
+    )
+
+
+def _field_block(config: str, name: str) -> str:
+    """The text of one field entry of the generated model config."""
+    start = config.index(f"name: '{name}'")
+    return config[start : config.index("},", start)]
+
+
+def test_the_config_marks_the_owner_read_only_and_keeps_other_user_fks(
+    tmp_path: Path,
+) -> None:
     root = _project(tmp_path, SCOPED)
     (spec,) = discover_app_resources(root, "notes")
     enriched, _ = enrich_resource(root, spec)
 
     render_crud_pages(root / "frontend", enriched)
 
-    detail = _page(root, "DetailView.vue")
-    assert "item['owner']" in detail  # shown read-only
-    for form in ("CreateView.vue", "EditView.vue"):
-        text = _page(root, form)
-        assert "'owner'" not in text and '"owner"' not in text, form
-        assert "assignee" in text, form  # other user FKs remain in the form
-    assert "owner" not in _page(root, "ListView.vue").replace("primaryLabel", "")
+    config = _config(root)
+    assert "kind: 'readonly'" in _field_block(config, "owner")  # shown, never edited
+    assert "kind: 'readonly'" not in _field_block(config, "assignee")
+    assert "kind: 'readonly'" not in _field_block(config, "title")
+    assert "owner" not in config.split("list:")[1]  # not a list column
 
 
-def test_without_owner_scoping_the_forms_still_contain_the_owner(
+def test_without_owner_scoping_the_config_keeps_the_owner_editable(
     tmp_path: Path,
 ) -> None:
     root = _project(tmp_path, PLAIN)
@@ -140,25 +150,17 @@ def test_without_owner_scoping_the_forms_still_contain_the_owner(
 
     render_crud_pages(root / "frontend", enriched)
 
-    assert "owner" in _page(root, "CreateView.vue")
-    assert "owner" in _page(root, "EditView.vue")
+    assert "kind: 'readonly'" not in _field_block(_config(root), "owner")
 
 
-@pytest.mark.parametrize(
-    "page", ["CreateView.vue", "EditView.vue", "DetailView.vue", "ListView.vue"]
-)
-def test_pages_for_owner_scoped_and_plain_resources_share_structure(
-    tmp_path: Path, page: str
-) -> None:
+def test_scoped_and_plain_resources_generate_the_same_pages(tmp_path: Path) -> None:
     scoped_root = _project(tmp_path / "s", SCOPED)
     plain_root = _project(tmp_path / "p", PLAIN)
     for root in (scoped_root, plain_root):
         (spec,) = discover_app_resources(root, "notes")
         render_crud_pages(root / "frontend", enrich_resource(root, spec)[0])
 
-    scoped = _page(scoped_root, page)
-    plain = _page(plain_root, page)
-
-    # same template, only the owner field differs: nothing else is lost
-    assert abs(len(scoped.splitlines()) - len(plain.splitlines())) <= 12
-    assert "title" in scoped and "title" in plain
+    for page in ("CreateView.vue", "EditView.vue", "DetailView.vue", "ListView.vue"):
+        assert _page(scoped_root, page) == _page(
+            plain_root, page
+        )  # only the config differs

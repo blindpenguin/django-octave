@@ -10,6 +10,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoes
 
 from django_octave.errors import OctaveError
 from django_octave.frontend_gen.compose import inject_project_compose
+from django_octave.frontend_gen.crud_lib import ensure_lib
 from django_octave.frontend_gen.detect import (
     frontend_configured,
     project_display_name,
@@ -168,6 +169,8 @@ def setup_frontend(
         project_slug_name=project_slug_name,
     )
     written.append(frontend_dir)
+    # The shared CRUD library (src/lib) belongs to every frontend, with or without pages.
+    ensure_lib(frontend_dir)
 
     patched = patch_django_for_frontend(
         root,
