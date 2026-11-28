@@ -53,7 +53,7 @@ Unrelated edits to generated files (for example your own `config/settings/base.p
 
 ## What it writes
 
-A full project tree: `config/`, `apps/core`, `apps/users`, settings, pytest/Ruff/`uv` tooling, empty `staticfiles/` for WhiteNoise, optional Docker Compose files. Local settings enable WhiteNoise finders so `runserver` / pytest work without an immediate `collectstatic`.
+A full project tree: `config/`, `apps/core`, `apps/users`, settings, pytest/Ruff/`uv` tooling, empty `staticfiles/` for WhiteNoise, optional Docker Compose files, and `scripts/dev.py` ([start script](../concepts/dev-start.md)). Local settings enable WhiteNoise finders so `runserver` / pytest work without an immediate `collectstatic`.
 
 ## Next steps
 

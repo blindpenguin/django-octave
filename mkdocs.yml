@@ -51,6 +51,7 @@ nav:
       - Install: getting-started/install.md
       - First project: getting-started/first-project.md
   - Concepts:
+      - Starting the project: concepts/dev-start.md
       - Project layout: concepts/layout.md
       - Docker: concepts/docker.md
       - Security: concepts/security.md

@@ -52,6 +52,7 @@ Verified by generators-only scaffolds: recipe / support-desk (API green), multit
 | `add-frontend-crud` / `--crud` | Full CRUD Vue pages per ModelViewSet; FK label selects; bulk on add-frontend/new | `vue-frontend-crud` |
 | App shell upgrade | AuthLayout + Nuxt UI Dashboard AppLayout (sidebar/drawer, user menu, nested router, content-only pages) | `vue-app-shell` |
 | Responsive CRUD lists | Gmail-style vertical list rows instead of tables on generated list pages | `responsive-crud-list` |
+| Start script | Generated `scripts/dev.py`: first-run setup plus API and frontend in one command | `dev-start` |
 | Shared frontend library | `src/lib/` (list, form, detail components) plus a per-model config; thin editable pages; consistent input sizing | `frontend-shared-lib` |
 
 **Not** full Nuxt. React / GraphQL / SSR remain out of scope. M2M editors are deferred.
@@ -97,7 +98,7 @@ None of these is a vulnerability; each is something users will run into. The lis
     - `frontend-filters` — search, filters and ordering on the list (the viewset already supports them); pagination together with item 12;
     - `frontend-i18n` — `vue-i18n` from day one, locale files per model and field, language switcher, `--locale`;
     - `frontend-modal-forms` — create/edit in a dialog per model (`--form-mode page|modal`), using the same form component as the pages;
-    - `dev-start` — one command that starts backend and frontend (for example `django-octave dev` or a task-runner target), independent of the others and small enough to go first.  
+    - `dev-start` — **done**: generated `scripts/dev.py` (see [Starting the project](concepts/dev-start.md)); not yet added to projects generated earlier without a frontend.  
 17. **Agent guidance gaps found while testing with local models** — done: the generated instructions and the skill now say to run Python through `uv run`. Open: an `opencode` target for `agent-install` (see item 15), and an `agent-install` check or warning when the server command is not on `PATH`.  
 
 ## Suggested priority

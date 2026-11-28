@@ -78,6 +78,14 @@ On `--force`, re-run CRUD (`--crud` or `add-frontend-crud`) so sidebar nav marke
 
 ## Local run
 
+The quickest way is the generated start script, which runs both servers and installs the packages first (see [Starting the project](../concepts/dev-start.md)):
+
+```bash
+uv run python scripts/dev.py
+```
+
+Or by hand:
+
 ```bash
 # Terminal 1 — API
 uv run python manage.py runserver
@@ -88,7 +96,7 @@ pnpm install
 pnpm dev
 ```
 
-Copy `frontend/.env.example` → `frontend/.env` if needed (`VITE_API_BASE_URL=http://localhost:8000`).
+`add-frontend` also writes `scripts/dev.py` when the project has none (an existing one is kept). Copy `frontend/.env.example` → `frontend/.env` if needed (`VITE_API_BASE_URL=http://localhost:8000`).
 
 ## Docker
 

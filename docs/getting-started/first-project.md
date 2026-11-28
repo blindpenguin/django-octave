@@ -38,11 +38,16 @@ Full detail: [`new`](../commands/new.md).
 ```bash
 cd myapi
 uv sync
-cp .env.example .env   # if present — fill secrets for non-SQLite
-uv run python manage.py migrate
-uv run python manage.py createsuperuser
-uv run python manage.py runserver
+uv run python scripts/dev.py
 ```
+
+[`scripts/dev.py`](../concepts/dev-start.md) copies `.env.example` to `.env`, applies migrations, installs the frontend packages when there is a frontend, and starts the API (and the frontend). Create an admin user once, in another terminal:
+
+```bash
+uv run python manage.py createsuperuser
+```
+
+The manual steps still work: `cp .env.example .env`, `uv run python manage.py migrate`, `uv run python manage.py runserver`.
 
 OpenAPI UI is available via drf-spectacular (typically `/api/schema/swagger-ui/` — check the generated project README).
 
