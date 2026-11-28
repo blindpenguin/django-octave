@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from django_octave.fields.codegen import filterable_field_names
+from django_octave.fields.codegen import filterable_field_names, filterset_fields_repr
 from django_octave.fields.parser import FieldSpec
 from django_octave.models_gen.cst_util import (
     add_to_import,
@@ -60,7 +60,11 @@ class {model_name}Admin(admin.ModelAdmin):
 def _viewset_class(model_name: str, fields: list[FieldSpec], *, scoped: bool) -> str:
     tag = pascal_to_snake(model_name)
     filter_fields = filterable_field_names(fields)
-    filter_repr = "[" + ", ".join(f'"{n}"' for n in filter_fields) + "]"
+    relations = frozenset(f.name for f in fields if f.type_key in {"fk", "o2o"})
+    filter_repr = filterset_fields_repr(filter_fields, relations)
+    names = {f.name for f in fields}
+    ordering = [n for n in ("name", "title") if n in names][:1] or ["created_at"]
+    ordering_repr = "[" + ", ".join(f'"{n}"' for n in ordering) + "]"
     search = [f.name for f in fields if f.type_key in {"char", "slug", "email", "text"}]
     search_repr = "[" + ", ".join(f'"{n}"' for n in search) + "]"
     return f"""
@@ -78,6 +82,7 @@ class {model_name}ViewSet({viewset_bases(scoped=scoped)}):
     permission_classes = [IsAuthenticated]
     filterset_fields = {filter_repr}
     search_fields = {search_repr}
+    ordering_fields = {ordering_repr}
 """
 
 

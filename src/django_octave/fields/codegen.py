@@ -130,3 +130,18 @@ def str_field_name(fields: list[FieldSpec]) -> str | None:
 def filterable_field_names(fields: list[FieldSpec]) -> list[str]:
     allowed = {"char", "bool", "int", "slug", "uuid", "email", "fk", "o2o"}
     return [f.name for f in fields if f.type_key in allowed]
+
+
+def filterset_fields_repr(filters: list[str], relation_fields: frozenset[str]) -> str:
+    """``filterset_fields`` source: a list, or a dict that adds ``in`` for relations.
+
+    The list form is kept when no filtered field is a relation. The ``in`` lookup lets
+    the frontend send several values (``category__in=1,2``).
+    """
+    if not any(name in relation_fields for name in filters):
+        return "[" + ", ".join(f'"{n}"' for n in filters) + "]"
+    entries = (
+        f'"{n}": ["exact", "in"]' if n in relation_fields else f'"{n}": ["exact"]'
+        for n in filters
+    )
+    return "{" + ", ".join(entries) + "}"

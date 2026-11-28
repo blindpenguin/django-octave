@@ -17,6 +17,27 @@ export const config: CrudConfig = {
     },
 {% endfor %}
   ],
+  filters: [
+{% for flt in filters %}
+    {
+      key: '{{ flt.key }}',
+      label: '{{ flt.label }}',
+      kind: '{{ flt.kind }}',
+      param: '{{ flt.param }}',
+{% if flt.options %}
+      options: [{% for value, label in flt.options %}{ value: '{{ value }}', label: '{{ label }}' }{% if not loop.last %}, {% endif %}{% endfor %}],
+{% else %}
+      relation: { collection: '/api/{{ flt.related_plural }}/', labelField: '{{ flt.related_label_field }}' },
+{% endif %}
+    },
+{% endfor %}
+  ],
+  search: {{ 'true' if search else 'false' }},
+  sorts: [
+{% for value, label in sorts %}
+    { value: '{{ value }}', label: '{{ label }}' },
+{% endfor %}
+  ],
   list: {
     primary: '{{ primary_field }}',
     secondary: [{% for f in secondary_fields %}'{{ f.name }}'{% if not loop.last %}, {% endif %}{% endfor %}],

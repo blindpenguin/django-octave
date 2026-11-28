@@ -1,0 +1,101 @@
+"""List endpoint scenarios: paging, filters, search and ordering. Copied into a generated
+project's tests/ and run there.
+
+The `Product` model has `title`, `active` and a foreign key `category`. The project is
+generated without multitenancy.
+"""
+
+from __future__ import annotations
+
+import pytest
+from django.core.cache import cache
+from rest_framework.test import APIClient
+
+from apps.shop.models import Category, Product
+from apps.users.models import User
+
+
+@pytest.fixture(autouse=True)
+def _reset_throttle_counters():
+    cache.clear()
+
+
+@pytest.fixture
+def api(db):
+    user = User.objects.create_user("user@example.com", "pw-Secret-123")
+    client = APIClient()
+    client.force_authenticate(user=user)
+    categories = [Category.objects.create(name=f"Cat {i}") for i in range(3)]
+    for index in range(60):
+        Product.objects.create(
+            title=f"Item {index:02d}",
+            active=index % 3 != 0,  # 20 inactive
+            category=categories[index % 3],
+        )
+    return client, categories
+
+
+def test_a_list_is_paged_with_a_count(api) -> None:
+    client, _ = api
+
+    first = client.get("/api/products/").json()
+    last = client.get("/api/products/?page=3").json()
+
+    assert first["count"] == 60 and len(first["results"]) == 25 and first["next"]
+    assert len(last["results"]) == 10 and last["next"] is None
+
+
+def test_the_page_size_can_be_raised_but_is_bounded(api) -> None:
+    client, _ = api
+
+    assert len(client.get("/api/products/?page_size=100").json()["results"]) == 60
+    assert len(client.get("/api/products/?page_size=1000").json()["results"]) == 60
+    assert len(client.get("/api/products/?page_size=10").json()["results"]) == 10
+
+
+def test_a_foreign_key_filters_by_several_values(api) -> None:
+    client, categories = api
+    ids = f"{categories[0].id},{categories[1].id}"
+
+    body = client.get(f"/api/products/?category__in={ids}").json()
+    single = client.get(f"/api/products/?category={categories[2].id}").json()
+
+    assert body["count"] == 40 and single["count"] == 20
+
+
+def test_a_boolean_filters_with_true_and_false(api) -> None:
+    client, _ = api
+
+    assert client.get("/api/products/?active=false").json()["count"] == 20
+    assert client.get("/api/products/?active=true").json()["count"] == 40
+
+
+def test_search_finds_a_title(api) -> None:
+    client, _ = api
+
+    body = client.get("/api/products/?search=Item 07").json()
+
+    assert body["count"] == 1 and body["results"][0]["title"] == "Item 07"
+
+
+def test_ordering_sorts_in_both_directions(api) -> None:
+    client, _ = api
+
+    ascending = client.get("/api/products/?ordering=title").json()["results"][0]
+    descending = client.get("/api/products/?ordering=-title").json()["results"][0]
+
+    assert ascending["title"] == "Item 00" and descending["title"] == "Item 59"
+
+
+def test_filters_and_paging_combine(api) -> None:
+    client, categories = api
+
+    body = client.get(
+        f"/api/products/?category__in={categories[1].id},{categories[2].id}"
+        "&active=true&page_size=5"
+    ).json()
+
+    assert body["count"] == 40 and len(body["results"]) == 5 and body["next"]
+    # category 0 holds every inactive row, so it has no active ones
+    none = client.get(f"/api/products/?category__in={categories[0].id}&active=true")
+    assert none.json()["count"] == 0

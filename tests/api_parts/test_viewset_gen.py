@@ -108,3 +108,48 @@ def test_write_viewset_auto_serializer(tmp_path: Path) -> None:
     text = views.read_text(encoding="utf-8")
     assert text.count("class PostViewSet") == 1
     assert "IsAdminUser" in text
+
+
+def test_a_viewset_without_relations_keeps_the_list_form_of_filterset_fields() -> None:
+    src = build_viewset_class(
+        "Post",
+        permission="AllowAny",
+        filters=["title", "published"],
+        search=[],
+        ordering=[],
+        tag="post",
+    )
+
+    assert 'filterset_fields = ["title", "published"]' in src
+
+
+def test_a_filtered_relation_gets_the_in_lookup() -> None:
+    src = build_viewset_class(
+        "Post",
+        permission="AllowAny",
+        filters=["title", "category"],
+        search=[],
+        ordering=[],
+        tag="post",
+        relation_fields=frozenset({"category"}),
+    )
+
+    assert 'filterset_fields = {"title": ["exact"], "category": ["exact", "in"]}' in src
+
+
+def test_write_viewset_uses_the_in_lookup_for_a_foreign_key(tmp_path: Path) -> None:
+    models = SAMPLE + (
+        "\n\nclass Comment(TimeStampedModel):\n"
+        "    post = models.ForeignKey(Post, on_delete=models.CASCADE)\n"
+        "    text = models.CharField(max_length=50)\n"
+    )
+    (tmp_path / "models.py").write_text(models, encoding="utf-8")
+
+    views, _ = write_viewset(
+        tmp_path,
+        options=ViewSetOptions(
+            app_name="blog", model_name="Comment", permission="AllowAny"
+        ),
+    )
+
+    assert '"post": ["exact", "in"]' in views.read_text(encoding="utf-8")

@@ -7,7 +7,7 @@ import ast
 import pytest
 
 from django_octave.fields.parser import FieldSpec, parse_field
-from django_octave.models_gen.api_sync import _admin_class
+from django_octave.models_gen.api_sync import _admin_class, _viewset_class
 
 
 def _fields(*declarations: str) -> list[FieldSpec]:
@@ -107,3 +107,19 @@ def test_admin_stub_is_valid_python_for_an_m2m_only_model() -> None:
 
     ast.parse(source)
     assert _class_attribute(source, "search_fields") == ()
+
+
+def test_the_stub_viewset_allows_in_for_a_foreign_key_and_orders_by_title() -> None:
+    fields = _fields("title:char:max=50", "active:bool", "category:fk:to=Category")
+
+    src = _viewset_class("Product", fields, scoped=False)
+
+    assert '"category": ["exact", "in"]' in src and '"active": ["exact"]' in src
+    assert 'ordering_fields = ["title"]' in src
+
+
+def test_the_stub_viewset_keeps_the_list_form_without_relations() -> None:
+    src = _viewset_class("Tag", _fields("slug:slug", "active:bool"), scoped=False)
+
+    assert 'filterset_fields = ["slug", "active"]' in src
+    assert 'ordering_fields = ["created_at"]' in src

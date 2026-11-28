@@ -12,6 +12,7 @@ from django_octave.api_parts.ownership_gen import (
 )
 from django_octave.api_parts.serializer_gen import SerializerOptions, write_serializer
 from django_octave.errors import OctaveError
+from django_octave.fields.codegen import filterset_fields_repr
 from django_octave.inspect.model_fields import (
     ModelFieldInfo,
     default_ordering_names,
@@ -151,8 +152,9 @@ def build_viewset_class(
     ordering: list[str],
     tag: str,
     scoped: bool = False,
+    relation_fields: frozenset[str] = frozenset(),
 ) -> str:
-    filter_repr = "[" + ", ".join(f'"{n}"' for n in filters) + "]"
+    filter_repr = filterset_fields_repr(filters, relation_fields)
     search_repr = "[" + ", ".join(f'"{n}"' for n in search) + "]"
     ordering_repr = "[" + ", ".join(f'"{n}"' for n in ordering) + "]"
     return f"""
@@ -304,6 +306,11 @@ def write_viewset(
         ordering=ordering_fields,
         tag=tag,
         scoped=scoped,
+        relation_fields=frozenset(
+            name
+            for name, relation in info.relations.items()
+            if relation.kind in {"fk", "o2o"}
+        ),
     )
 
     perm_import_line = f"from {perm_module} import {permission}\n"
