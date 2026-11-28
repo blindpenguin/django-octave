@@ -88,4 +88,5 @@ nav:
   - Development:
       - Contributing: development/contributing.md
       - Releases: development/releases.md
+  - Release history: release-history.md
   - Roadmap: roadmap.md

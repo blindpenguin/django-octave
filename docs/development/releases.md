@@ -5,7 +5,14 @@
 1. Ensure user-facing work is already on `master` with [Conventional Commits](contributing.md#commits) (`feat` / `fix` / `docs` / `perf`).
    Mark breaking changes with `!` after the type (`feat(api)!: ...`) or a `BREAKING CHANGE:` footer in the commit body. The release notes list them first, under **Breaking changes**; a footer's text (up to the next blank line or trailer such as `Co-Authored-By:`) is used in place of the subject, so say there what breaks and what to do about it.
 2. Bump `version` in `pyproject.toml` (e.g. `uv version 0.2.3`).
-3. Commit **only** the bump: `chore(release): 0.2.3`.
+3. Regenerate the files that depend on the version and commit them **with** the bump, nothing else: `chore(release): 0.2.3`.
+
+```bash
+uv run python scripts/sync_agent_assets.py      # plugin manifest pins the version
+uv run python scripts/sync_release_history.py   # docs/release-history.md
+```
+
+   The release history lists a version that has no tag yet from the last tag up to `HEAD`, so after you tag this commit the page is already correct. Tests fail with `stale:` if either file is out of date.
 4. Preview notes (optional):
 
 ```bash
