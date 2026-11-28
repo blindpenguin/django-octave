@@ -5,7 +5,7 @@ django-octave can be driven by an AI coding agent instead of (or next to) a pers
 | Piece | What it is | Use it when |
 |---|---|---|
 | **Skill** | A short guide (`SKILL.md` plus reference files) that tells an agent which generator to use, in what order, and what to run afterwards | Your agent reads skills or `AGENTS.md` |
-| **MCP server** | `django-octave-mcp`: every generator as a tool with a typed schema, and two read-only tools to look around | Your agent speaks the Model Context Protocol |
+| **MCP server** | `django-octave-mcp`: every generator as a tool with a typed schema, and three read-only tools to look around | Your agent speaks the Model Context Protocol |
 | **Tool definitions** | `django-octave agent-schema` prints the same tools as JSON for function-calling APIs | You call a model API yourself, or the agent has no MCP support |
 
 [`agent-install`](../commands/agent-install.md) sets up the first two for a specific agent. The skill is plain Markdown and the server is an open protocol, so nothing here is tied to one vendor.
@@ -30,7 +30,7 @@ The `mcp` extra is optional; without it the rest of django-octave does not depen
 | `--root DIR` | The only directory the tools may work in. Default: `$DJANGO_OCTAVE_MCP_ROOT`, else the working directory |
 | `--log-level` | `debug`, `info`, `warning` (default) or `error`; logs go to stderr, stdout carries only the protocol |
 
-There are 15 tools: the 13 generators (`new_project`, `add_app`, `add_model`, `add_serializer`, `add_viewset`, `add_permission`, `add_action`, `add_admin`, `add_test`, `add_celery`, `add_task`, `add_frontend`, `add_frontend_crud`) and two that change nothing: `inspect_project` (version and options from `.octave.toml`, apps, models, fields) and `list_field_types` (the field syntax). `django-octave agent-schema` lists them all with their arguments.
+There are 16 tools: the 13 generators (`new_project`, `add_app`, `add_model`, `add_serializer`, `add_viewset`, `add_permission`, `add_action`, `add_admin`, `add_test`, `add_celery`, `add_task`, `add_frontend`, `add_frontend_crud`) and three that change nothing: `inspect_project` (version and options from `.octave.toml`, apps, models, fields), `list_field_types` (the field syntax) and `check_project` (the [doctor](../commands/doctor.md): findings about the project's structure). `django-octave agent-schema` lists them all with their arguments.
 
 ### What the server will and will not do
 

@@ -1,6 +1,6 @@
 # agent-schema
 
-Print every django-octave tool as a JSON definition, for function-calling APIs and for agents without MCP support. These are the same 15 tools the [MCP server](../agents/index.md#the-mcp-server) offers.
+Print every django-octave tool as a JSON definition, for function-calling APIs and for agents without MCP support. These are the same 16 tools the [MCP server](../agents/index.md#the-mcp-server) offers.
 
 ## Examples
 

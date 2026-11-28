@@ -76,7 +76,7 @@ Verified by generators-only scaffolds: recipe / support-desk (API green), multit
 
 ### Generator DX
 
-7. **`check` / `doctor`** — validate an octave project (layout, `INSTALLED_APPS`, missing stubs)  
+7. ~~**`check` / `doctor`**~~ — done (`project-doctor`): `django-octave doctor` (alias `check`) reads a project's files and reports findings with a code, severity and hint (layout, marker, `INSTALLED_APPS` and URLs, API parts, multitenancy, frontend, agents); also the read-only MCP tool `check_project`. Still open, as items of their own: `doctor --fix`, and backfilling `.octave.toml` into old projects (with `upgrade-templates`).  
 8. **`upgrade-templates`** — refresh generated files from newer octave versions (diff-based / careful) The generator-version marker (`.octave.toml`) it needs is in place (`octave-marker`); what remains is the upgrade itself and a way to backfill the marker into projects generated before it.  
 9. **Publish to PyPI (Trusted Publishing)** — follow-on to GitHub Release CI. The package is not on PyPI yet (checked 2026-11-28), and the default command that `agent-install` writes, `uvx --from 'django-octave[mcp]' django-octave-mcp`, installs from there, so the [agent setup](agents/index.md) only works with a custom `--server-command` until the first publish. Once published, check that default command in a client (it has been tried only with a local checkout) and remove the warning on the agents overview.  
 
@@ -113,7 +113,7 @@ None of these is a vulnerability; each is something users will run into. The lis
 
 ## Suggested priority
 
-1. `doctor` / `check` · hardening · Sentry / health  
+1. hardening · Sentry / health  
 2. PyPI Trusted Publishing (the agent setup depends on it) · Generated-project CI · `upgrade-templates`  
 3. A browser check of the new frontend (lists, dialogs, translation, tenant picker)  
 
