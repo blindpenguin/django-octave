@@ -91,11 +91,19 @@ None of these is a vulnerability; each is something users will run into. The lis
     - an `opencode` target does not exist yet: a project `opencode.jsonc` with `mcp.servers.<name>` (`type: "local"`, `command: [...]`) worked to parse in OpenCode 2.4.2, but the working directory of a local server is undocumented, so the entry needs an absolute `--root`, and a connection through a real session was not checked;
     - the server command depends on how django-octave is installed (a global `uv tool install`, `uvx` once it is on PyPI, or a local checkout), so the prompt has to ask for it or detect it;
     - record the choice in `.octave.toml` so `add` commands and a later `agent-install` can reuse it.  
+16. **Frontend foundation and conveniences** (from a first real use, 2026-11-28) — the generated CRUD pages are copies per model, so each wish below needs the same change in several templates. The groundwork is one shared library. Decided: *config-driven* (a shared `src/lib/` plus a per-model config), but every page stays a plain, editable file with slots to override one field or column; translation locale files are chosen at generation (`--locale en,de`); model and field labels come from the locale files, not from the API. Specs, in order:
+    - `frontend-shared-lib` — shared list, form and detail components, per-model config, consistent input sizing (**requirements and design approved; tasks drafted**);
+    - `frontend-filters` — search, filters and ordering on the list (the viewset already supports them); pagination together with item 12;
+    - `frontend-i18n` — `vue-i18n` from day one, locale files per model and field, language switcher, `--locale`;
+    - `frontend-modal-forms` — create/edit in a dialog per model (`--form-mode page|modal`), using the same form component as the pages;
+    - `dev-start` — one command that starts backend and frontend (for example `django-octave dev` or a task-runner target), independent of the others and small enough to go first.  
+17. **Agent guidance gaps found while testing with local models** — done: the generated instructions and the skill now say to run Python through `uv run`. Open: an `opencode` target for `agent-install` (see item 15), and an `agent-install` check or warning when the server command is not on `PATH`.  
 
 ## Suggested priority
 
 1. `doctor` / `check` · hardening · Sentry / health  
-2. PyPI Trusted Publishing (the agent setup depends on it) · Generated-project CI · `upgrade-templates`  
+2. Frontend foundation (item 16, starting with `frontend-shared-lib`) · PyPI Trusted Publishing (the agent setup depends on it)  
+3. Generated-project CI · `upgrade-templates`  
 
 Approvals: `./scripts/spec-dashboard.sh` → Spec Workflow dashboard.
 
