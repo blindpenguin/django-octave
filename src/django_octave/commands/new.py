@@ -88,6 +88,13 @@ def new_project(
             ),
         ),
     ] = False,
+    form_mode: Annotated[
+        str,
+        typer.Option(
+            "--form-mode",
+            help="With --crud: where the create and edit form opens: page (default) or modal (a dialog).",
+        ),
+    ] = "page",
     locale: Annotated[
         str | None,
         typer.Option(
@@ -138,6 +145,7 @@ def new_project(
                 force=options.force,
                 celery=celery,
                 locale=options.locale,
+                form_mode=form_mode,
             ),
             dry_run=dry_run,
         )

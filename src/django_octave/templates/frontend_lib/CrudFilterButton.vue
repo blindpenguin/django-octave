@@ -1,4 +1,4 @@
-<!-- django-octave:lib 3 -->
+<!-- django-octave:lib 4 -->
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 

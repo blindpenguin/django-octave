@@ -1,4 +1,4 @@
-// django-octave:lib 3
+// django-octave:lib 4
 import { has, t } from './messages'
 import type { CrudConfig, FieldConfig, SortOption } from './types'
 

@@ -1,4 +1,4 @@
-<!-- django-octave:lib 3 -->
+<!-- django-octave:lib 4 -->
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 
@@ -40,6 +40,9 @@ const definitions = computed(() => query.definitions(relationOptions.value))
 const sorts = computed(() => sortOptions(props.config))
 
 const toolbar = ref<InstanceType<typeof CrudToolbar> | null>(null)
+
+// A parent that saves a record elsewhere (for example in a dialog) refreshes the list with this.
+defineExpose({ reload: list.reload })
 
 function setFilter(key: string, value: string[]) {
   void query.update({ filters: { [key]: value } })

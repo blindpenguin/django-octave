@@ -1,4 +1,4 @@
-// django-octave:lib 3
+// django-octave:lib 4
 // Shared contracts for the generated CRUD pages. Written once per project; edit freely,
 // django-octave never overwrites this folder.
 
@@ -55,11 +55,16 @@ export interface SortOption {
   value: string
 }
 
+/** Where the form of a model opens: a page of its own, or a dialog over the list. */
+export type FormMode = 'page' | 'modal'
+
 export interface CrudConfig {
   /** Base key of the model's texts in the locale files, for example `models.notes`. */
   i18n: string
   /** URL and route-name prefix: routes are `${route}-list`, `-detail`, `-create`, `-edit`. */
   route: string
+  /** `page` when absent. */
+  formMode?: FormMode
   /** API collection, for example `/api/notes/`. */
   collection: string
   fields: FieldConfig[]

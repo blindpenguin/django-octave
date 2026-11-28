@@ -1,16 +1,36 @@
 <script setup lang="ts">
+{% if form_mode == 'modal' %}
+import { ref } from 'vue'
+{% endif %}
 import { useRouter } from 'vue-router'
 
 import CrudList from '../../lib/CrudList.vue'
+{% if form_mode == 'modal' %}
+import CrudFormModal from '../../lib/CrudFormModal.vue'
+{% endif %}
 import { config } from '../../models/{{ model_plural }}'
 
 const router = useRouter()
+{% if form_mode == 'modal' %}
+const list = ref<InstanceType<typeof CrudList> | null>(null)
+const creating = ref(false)
+{% endif %}
 </script>
 
 <template>
+{% if form_mode == 'modal' %}
+  <CrudList
+    ref="list"
+    :config="config"
+    @open="(id) => router.push({ name: '{{ model_plural }}-detail', params: { id: String(id) } })"
+    @create="creating = true"
+  />
+  <CrudFormModal v-model:open="creating" :config="config" @saved="list?.reload()" />
+{% else %}
   <CrudList
     :config="config"
     @open="(id) => router.push({ name: '{{ model_plural }}-detail', params: { id: String(id) } })"
     @create="router.push({ name: '{{ model_plural }}-create' })"
   />
+{% endif %}
 </template>

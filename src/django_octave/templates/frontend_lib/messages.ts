@@ -1,4 +1,4 @@
-// django-octave:lib 3
+// django-octave:lib 4
 // The texts of the app come from src/locales/*.json through vue-i18n. Components call `t`.
 import { i18n } from '../i18n'
 

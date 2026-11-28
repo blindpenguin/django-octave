@@ -1,20 +1,38 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed{% if form_mode == 'modal' %}, ref{% endif %} } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import CrudDetail from '../../lib/CrudDetail.vue'
+{% if form_mode == 'modal' %}
+import CrudFormModal from '../../lib/CrudFormModal.vue'
+{% endif %}
 import { config } from '../../models/{{ model_plural }}'
 
 const route = useRoute()
 const router = useRouter()
 const id = computed(() => String(route.params.id))
+{% if form_mode == 'modal' %}
+const detail = ref<InstanceType<typeof CrudDetail> | null>(null)
+const editing = ref(false)
+{% endif %}
 </script>
 
 <template>
+{% if form_mode == 'modal' %}
+  <CrudDetail
+    ref="detail"
+    :config="config"
+    :id="id"
+    @edit="editing = true"
+    @deleted="router.push({ name: '{{ model_plural }}-list' })"
+  />
+  <CrudFormModal v-model:open="editing" :config="config" :id="id" @saved="detail?.reload()" />
+{% else %}
   <CrudDetail
     :config="config"
     :id="id"
     @edit="router.push({ name: '{{ model_plural }}-edit', params: { id } })"
     @deleted="router.push({ name: '{{ model_plural }}-list' })"
   />
+{% endif %}
 </template>

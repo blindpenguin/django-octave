@@ -49,8 +49,8 @@ def ensure_lib(frontend_dir: Path) -> tuple[list[Path], list[str]]:
                 f"{dest_dir} is library version {'unknown' if installed is None else installed}; this "
                 f"django-octave ships version {packaged_version()}. It was left "
                 f"unchanged; compare it with the packaged files "
-                f"({LIB_TEMPLATES_ROOT}) and merge what you want. Version 3 is "
-                f"needed for the translated model configs (src/models/*.ts, src/i18n.ts); "
+                f"({LIB_TEMPLATES_ROOT}) and merge what you want. Version 4 is "
+                f"needed for the model configs (src/models/*.ts: translated texts, form modes); "
                 f"an older library does not build with them."
             )
         return [], warnings

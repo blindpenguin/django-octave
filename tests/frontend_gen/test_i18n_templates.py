@@ -37,7 +37,15 @@ def frontend(tmp_path_factory: pytest.TempPathFactory) -> Path:
         "--fields", "title:char:max=200,active:bool,category:fk:to=Category",
     )  # fmt: skip
     _cli("add-frontend-crud", "shop", "Category", "--path", str(root))
-    _cli("add-frontend-crud", "shop", "Product", "--path", str(root))
+    _cli(
+        "add-frontend-crud",
+        "shop",
+        "Product",
+        "--form-mode",
+        "modal",
+        "--path",
+        str(root),
+    )
     return root / "frontend"
 
 

@@ -67,6 +67,7 @@
     "select": "Auswählen …",
     "loadFailed": "Laden fehlgeschlagen",
     "saveFailed": "Speichern fehlgeschlagen",
-    "deleteFailed": "Löschen fehlgeschlagen"
+    "deleteFailed": "Löschen fehlgeschlagen",
+    "saved": "Gespeichert"
   }
 }

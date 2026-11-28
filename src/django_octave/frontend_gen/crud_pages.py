@@ -14,9 +14,11 @@ CRUD_TEMPLATES_ROOT = (
     Path(__file__).resolve().parent.parent / "templates" / "frontend_crud"
 )
 
-_PAGE_TEMPLATES = (
+_BASE_PAGES = (
     ("ListView.vue", "pages/ListView.vue.j2"),
     ("DetailView.vue", "pages/DetailView.vue.j2"),
+)
+_FORM_PAGES = (
     ("CreateView.vue", "pages/CreateView.vue.j2"),
     ("EditView.vue", "pages/EditView.vue.j2"),
 )
@@ -68,6 +70,7 @@ def _template_context(spec: ResourceSpec) -> dict[str, object]:
         "filters": list(spec.filters),
         "sorts": list(spec.sorts),
         "search": spec.search,
+        "form_mode": spec.form_mode,
     }
 
 
@@ -89,8 +92,14 @@ def render_crud_pages(
     spec: ResourceSpec,
     *,
     force: bool = False,
+    removed: list[Path] | None = None,
 ) -> list[Path]:
-    """Render List/Detail/Create/Edit under ``src/pages/<plural>/``."""
+    """Render the pages of a model under ``src/pages/<plural>/``.
+
+    List and Detail always; Create and Edit only in ``page`` mode. In ``modal`` mode the
+    generated Create and Edit pages of an earlier ``page`` run are deleted (with ``force``,
+    the only way to get here again) and appended to ``removed``.
+    """
     if not spec.fields:
         raise ValueError(
             f"{spec.app_name}.{spec.model_name}: no fields — enrich ResourceSpec first"
@@ -118,7 +127,16 @@ def render_crud_pages(
     written.extend(merge_model(frontend_dir, spec, overwrite=force))
 
     page_dir.mkdir(parents=True, exist_ok=True)
-    for dest_name, template_name in _PAGE_TEMPLATES:
+    modal = spec.form_mode == "modal"
+    if modal:
+        for dest_name, _template in _FORM_PAGES:
+            stale = page_dir / dest_name
+            if stale.is_file():
+                stale.unlink()
+                if removed is not None:
+                    removed.append(stale)
+    templates = _BASE_PAGES if modal else (*_BASE_PAGES, *_FORM_PAGES)
+    for dest_name, template_name in templates:
         dest = page_dir / dest_name
         dest.write_text(env.get_template(template_name).render(ctx), encoding="utf-8")
         written.append(dest)

@@ -1,4 +1,4 @@
-// django-octave:lib 3
+// django-octave:lib 4
 // The filter model of a list page and its pure rules (no Vue). Edit freely.
 
 import type { FilterConfig } from './types'

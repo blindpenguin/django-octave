@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 from django_octave.errors import OctaveError
@@ -12,7 +13,7 @@ from django_octave.frontend_gen.crud_discover import (
 from django_octave.frontend_gen.crud_fields import enrich_resource
 from django_octave.frontend_gen.crud_lib import ensure_lib
 from django_octave.frontend_gen.crud_pages import render_crud_pages
-from django_octave.frontend_gen.crud_types import ResourceSpec
+from django_octave.frontend_gen.crud_types import ResourceSpec, parse_form_mode
 from django_octave.frontend_gen.crud_wire import (
     list_crud_plurals_on_disk,
     wire_crud,
@@ -79,8 +80,10 @@ def generate_crud(
     *,
     force: bool = False,
     fk_label_overrides: dict[str, str] | None = None,
+    form_mode: str = "page",
 ) -> tuple[list[Path], list[str]]:
     """Generate CRUD pages for one model. Returns (written paths, warnings)."""
+    mode = parse_form_mode(form_mode)  # before anything is written
     root = root.resolve()
     if not frontend_configured(root):
         raise CrudSetupError("No frontend/ found. Run: django-octave add-frontend")
@@ -94,14 +97,24 @@ def generate_crud(
     if enriched.skip_reason:
         raise CrudSetupError(enriched.skip_reason)
 
+    enriched = dataclasses.replace(enriched, form_mode=mode)
     lib_written, lib_warnings = ensure_lib(_frontend_dir(root))
     warnings.extend(lib_warnings)
+    removed: list[Path] = []
     written = [
         *lib_written,
-        *render_crud_pages(_frontend_dir(root), enriched, force=force),
+        *render_crud_pages(_frontend_dir(root), enriched, force=force, removed=removed),
     ]
+    warnings.extend(_removed_notes(root, removed))
     written.extend(wire_crud(_frontend_dir(root), _specs_for_wiring(root, [enriched])))
     return written, warnings
+
+
+def _removed_notes(root: Path, removed: list[Path]) -> list[str]:
+    return [
+        f"Removed {path.relative_to(root)} (this model's form is now a dialog)"
+        for path in removed
+    ]
 
 
 def generate_crud_all(
@@ -109,11 +122,13 @@ def generate_crud_all(
     *,
     force: bool = False,
     fk_label_overrides: dict[str, str] | None = None,
+    form_mode: str = "page",
 ) -> tuple[list[Path], list[str], list[str]]:
     """Generate CRUD for all discoverable resources.
 
     Returns (written paths, warnings, soft-skip messages).
     """
+    mode = parse_form_mode(form_mode)  # before anything is written
     root = root.resolve()
     if not frontend_configured(root):
         raise CrudSetupError("No frontend/ found. Run: django-octave add-frontend")
@@ -140,10 +155,15 @@ def generate_crud_all(
         if enriched.skip_reason:
             skips.append(f"{spec.app_name}.{spec.model_name}: {enriched.skip_reason}")
             continue
+        enriched = dataclasses.replace(enriched, form_mode=mode)
         try:
+            removed: list[Path] = []
             written.extend(
-                render_crud_pages(_frontend_dir(root), enriched, force=force)
+                render_crud_pages(
+                    _frontend_dir(root), enriched, force=force, removed=removed
+                )
             )
+            warnings.extend(_removed_notes(root, removed))
             generated.append(enriched)
         except FileExistsError:
             if force:

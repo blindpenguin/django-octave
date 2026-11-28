@@ -32,6 +32,11 @@ class AddFrontendArgs:
         "Generate Vue CRUD pages for all ModelViewSets.", default=False
     )
     force: bool = arg_field("Refresh frontend even if already present.", default=False)
+    form_mode: str = arg_field(
+        "With crud: where the create and edit form opens: `page` (a page of its own, the "
+        "default) or `modal` (a dialog). Applies to every model generated.",
+        default="page",
+    )
     locale: str = arg_field(
         "Languages of the frontend, comma-separated (for example en,de). The first one "
         "is the fallback. English and German come translated; any other language gets "
@@ -62,6 +67,7 @@ def run(args: AddFrontendArgs) -> ActionOutcome:
                 crud_written, crud_warnings, crud_skips = generate_crud_all(
                     project.root,
                     force=args.force,
+                    form_mode=args.form_mode,
                 )
                 written.extend(crud_written)
         except EXPECTED_ERRORS as exc:

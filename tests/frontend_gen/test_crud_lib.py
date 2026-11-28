@@ -67,7 +67,7 @@ def test_an_older_library_is_kept_and_reported(tmp_path: Path) -> None:
     assert (lib / "labels.ts").read_text(encoding="utf-8") == "// django-octave:lib 0\n"
     (warning,) = warnings
     assert "version 0" in warning and str(packaged_version()) in warning
-    assert "translated model configs" in warning  # they need the newer library
+    assert "model configs" in warning  # they need the newer library
 
 
 def test_a_hand_written_library_without_headers_is_kept_and_reported(
@@ -96,4 +96,4 @@ def test_the_library_has_the_list_controls(tmp_path: Path) -> None:
         "useListQuery.ts",
         "useCrudList.ts",
     } <= names
-    assert packaged_version() == 3
+    assert packaged_version() == 4

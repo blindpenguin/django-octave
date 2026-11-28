@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
+from django_octave.errors import OctaveError
+
 CrudFieldKind = Literal[
     "string",
     "text",
@@ -31,6 +33,22 @@ class CrudField:
     related_label_field: str | None = None
     related_app: str | None = None
     related_model: str | None = None
+
+
+FORM_MODES = ("page", "modal")
+
+
+class FormModeError(OctaveError, ValueError):
+    """Raised for a form mode other than ``page`` or ``modal``."""
+
+
+def parse_form_mode(text: str | None) -> str:
+    """``page`` (default) or ``modal``; anything else is refused naming both."""
+    mode = (text or "page").strip().lower()
+    if mode not in FORM_MODES:
+        msg = f"Invalid form mode {text!r}. Use one of: {', '.join(FORM_MODES)}."
+        raise FormModeError(msg)
+    return mode
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,6 +95,9 @@ class ResourceSpec:
 
     sorts: tuple[tuple[str, str], ...] = ()
     """``(ordering value, label)`` pairs, both directions per ordering field."""
+
+    form_mode: str = "page"
+    """``page`` or ``modal``: where the create and edit form opens."""
 
     search: bool = False
     """The viewset has ``search_fields``, so the list shows a search box."""

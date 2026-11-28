@@ -29,6 +29,12 @@ class AddFrontendCrudArgs:
         "model __str__ / heuristic. The SPA also prefers the API `label` when present.",
         default_factory=list,
     )
+    form_mode: str = arg_field(
+        "Where the create and edit form opens: `page` (a page of its own, the default) "
+        "or `modal` (a dialog over the list and the detail page). `modal` generates no "
+        "create and edit pages or routes.",
+        default="page",
+    )
 
 
 def _next_steps_section(plural: str | None) -> str:
@@ -66,6 +72,7 @@ def run(args: AddFrontendCrudArgs) -> ActionOutcome:
         model,
         force=args.force,
         fk_label_overrides=parse_fk_label_overrides(args.fk_labels or None),
+        form_mode=args.form_mode,
     )
     rel = sorted({str(p.relative_to(project.root)) for p in written if p.exists()})
     # Infer the plural from a pages path when possible.

@@ -1,4 +1,4 @@
-// django-octave:lib 3
+// django-octave:lib 4
 import { computed } from 'vue'
 import { type LocationQueryValue, useRoute, useRouter } from 'vue-router'
 

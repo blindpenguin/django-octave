@@ -34,7 +34,7 @@ def test_generated_crud_pages_typecheck_and_build(tmp_path: Path) -> None:
         "category:fk:to=Category",
     )  # fmt: skip
     cli("add-frontend-crud", "shop", "Category", "--path", str(root))
-    cli("add-frontend-crud", "shop", "Product", "--path", str(root))
+    cli("add-frontend-crud", "shop", "Product", "--form-mode", "modal", "--path", str(root))
 
     frontend = root / "frontend"
     for step in (["pnpm", "install"], ["pnpm", "build"]):

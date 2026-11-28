@@ -48,6 +48,13 @@ def add_frontend_crud_cmd(
             ),
         ),
     ] = None,
+    form_mode: Annotated[
+        str,
+        typer.Option(
+            "--form-mode",
+            help="Where the create and edit form opens: page (default) or modal (a dialog).",
+        ),
+    ] = "page",
     dry_run: DryRunOption = False,
 ) -> None:
     """Generate list/detail/create/edit Vue pages for a DRF ModelViewSet."""
@@ -71,6 +78,7 @@ def add_frontend_crud_cmd(
                 path=options.path,
                 force=options.force,
                 fk_labels=list(fk_label or []),
+                form_mode=form_mode,
             ),
             dry_run=dry_run,
         )

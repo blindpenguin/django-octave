@@ -1,4 +1,4 @@
-<!-- django-octave:lib 3 -->
+<!-- django-octave:lib 4 -->
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
 

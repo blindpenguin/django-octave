@@ -67,6 +67,7 @@
     "select": "Select…",
     "loadFailed": "Failed to load",
     "saveFailed": "Save failed",
-    "deleteFailed": "Delete failed"
+    "deleteFailed": "Delete failed",
+    "saved": "Saved"
   }
 }

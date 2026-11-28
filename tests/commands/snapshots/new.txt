@@ -29,6 +29,11 @@
 │                                                                     directory: generated files   │
 │                                                                     are overwritten, everything  │
 │                                                                     else is kept.                │
+│ --form-mode                              <str>                      With --crud: where the       │
+│                                                                     create and edit form opens:  │
+│                                                                     page (default) or modal (a   │
+│                                                                     dialog).                     │
+│                                                                     [default: page]              │
 │ --locale                                 <str>                      Languages, comma-separated,  │
 │                                                                     the first is the fallback    │
 │                                                                     (default: en; prompted with  │

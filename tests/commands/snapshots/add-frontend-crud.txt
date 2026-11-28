@@ -8,12 +8,15 @@
 │   model_name      <str>  Model class name (PascalCase).                                          │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮
-│ --path            <path>       Project root (default: current directory). [default: .]           │
-│ --force           <bool>       Overwrite existing CRUD pages.                                    │
-│ --fk-label        <list[str]>  Override FK dropdown label attr: FIELD=ATTR (repeatable).         │
-│                                Default: related model __str__ / heuristic. SPA also prefers API  │
-│                                `label` when present.                                             │
-│ --dry-run         <bool>       Show what would change and write nothing.                         │
-│ --help            <bool>       Show this message and exit.                                       │
+│ --path             <path>       Project root (default: current directory). [default: .]          │
+│ --force            <bool>       Overwrite existing CRUD pages.                                   │
+│ --fk-label         <list[str]>  Override FK dropdown label attr: FIELD=ATTR (repeatable).        │
+│                                 Default: related model __str__ / heuristic. SPA also prefers API │
+│                                 `label` when present.                                            │
+│ --form-mode        <str>        Where the create and edit form opens: page (default) or modal (a │
+│                                 dialog).                                                         │
+│                                 [default: page]                                                  │
+│ --dry-run          <bool>       Show what would change and write nothing.                        │
+│ --help             <bool>       Show this message and exit.                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 

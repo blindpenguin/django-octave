@@ -1,4 +1,4 @@
-// django-octave:lib 3
+// django-octave:lib 4
 import { apiJson } from '../api/client'
 
 import type { RelationConfig } from './types'

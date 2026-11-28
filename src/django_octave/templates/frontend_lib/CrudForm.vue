@@ -1,6 +1,6 @@
-<!-- django-octave:lib 3 -->
+<!-- django-octave:lib 4 -->
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 
 import { ApiError } from '../api/client'
 import { fieldLabel } from './labels'
@@ -13,7 +13,7 @@ const props = defineProps<{
   /** Edit the record with this id; create a new one when absent. */
   id?: string | number
 }>()
-const emit = defineEmits<{ saved: [record: CrudRecord]; cancel: [] }>()
+const emit = defineEmits<{ saved: [record: CrudRecord]; cancel: []; saving: [value: boolean] }>()
 
 const { retrieve, create, update, options } = useCrudResource(props.config.collection)
 
@@ -31,6 +31,7 @@ const error = ref('')
 const fieldErrors = ref<Record<string, string>>({})
 const loading = ref(props.id != null)
 const saving = ref(false)
+watch(saving, (value) => emit('saving', value))
 
 function inputType(kind: FieldConfig['kind']): string {
   if (kind === 'number' || kind === 'decimal') return 'number'

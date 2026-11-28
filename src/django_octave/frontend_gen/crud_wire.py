@@ -81,32 +81,40 @@ def _ensure_nav_markers(text: str) -> str:
     )
 
 
-def build_routes_body(specs: list[ResourceSpec]) -> str:
+def _route(p: str, path: str, name: str, view: str) -> str:
+    return f"""        {{
+          path: '{path}',
+          name: '{p}-{name}',
+          component: () => import('../pages/{p}/{view}.vue'),
+        }},"""
+
+
+def build_routes_body(
+    specs: list[ResourceSpec], frontend_dir: Path | None = None
+) -> str:
+    """The route entries of the models.
+
+    With ``frontend_dir`` the ``-create`` and ``-edit`` routes are written only for models
+    whose Create and Edit pages exist (a model in ``modal`` mode has none); without it,
+    all four routes of every model.
+    """
     chunks: list[str] = []
     for spec in specs:
         p = spec.model_plural
-        chunks.append(
-            f"""        {{
-          path: '{p}',
-          name: '{p}-list',
-          component: () => import('../pages/{p}/ListView.vue'),
-        }},
-        {{
-          path: '{p}/new',
-          name: '{p}-create',
-          component: () => import('../pages/{p}/CreateView.vue'),
-        }},
-        {{
-          path: '{p}/:id',
-          name: '{p}-detail',
-          component: () => import('../pages/{p}/DetailView.vue'),
-        }},
-        {{
-          path: '{p}/:id/edit',
-          name: '{p}-edit',
-          component: () => import('../pages/{p}/EditView.vue'),
-        }},"""
-        )
+
+        def has(view: str, p: str = p) -> bool:
+            return (
+                frontend_dir is None
+                or (frontend_dir / "src" / "pages" / p / f"{view}.vue").is_file()
+            )
+
+        routes = [_route(p, p, "list", "ListView")]
+        if has("CreateView"):
+            routes.append(_route(p, f"{p}/new", "create", "CreateView"))
+        routes.append(_route(p, f"{p}/:id", "detail", "DetailView"))
+        if has("EditView"):
+            routes.append(_route(p, f"{p}/:id/edit", "edit", "EditView"))
+        chunks.append("\n".join(routes))
     return "\n".join(chunks)
 
 
@@ -142,7 +150,7 @@ def wire_crud(frontend_dir: Path, specs: list[ResourceSpec]) -> list[Path]:
 
     router_text = _ensure_routes_markers(router_path.read_text(encoding="utf-8"))
     router_text = _replace_marker(
-        router_text, ROUTES_BEGIN, ROUTES_END, build_routes_body(specs)
+        router_text, ROUTES_BEGIN, ROUTES_END, build_routes_body(specs, frontend_dir)
     )
     router_path.write_text(router_text, encoding="utf-8")
 

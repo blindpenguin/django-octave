@@ -3,6 +3,7 @@ import type { CrudConfig } from '../lib/types'
 export const config: CrudConfig = {
   i18n: 'models.{{ model_plural }}',
   route: '{{ model_plural }}',
+  formMode: '{{ form_mode }}',
   collection: '{{ api_collection }}',
   fields: [
 {% for f in fields %}

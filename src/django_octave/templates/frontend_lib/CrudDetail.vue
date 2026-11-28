@@ -1,4 +1,4 @@
-<!-- django-octave:lib 3 -->
+<!-- django-octave:lib 4 -->
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 
@@ -17,7 +17,8 @@ const loading = ref(true)
 const deleting = ref(false)
 const confirmOpen = ref(false)
 
-onMounted(async () => {
+async function load() {
+  error.value = ''
   try {
     item.value = await retrieve(props.id)
   } catch (e) {
@@ -25,7 +26,12 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-})
+}
+
+onMounted(load)
+
+// A parent that edits the record elsewhere (for example in a dialog) refreshes it with this.
+defineExpose({ reload: load })
 
 async function onDelete() {
   deleting.value = true

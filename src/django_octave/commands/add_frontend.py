@@ -44,6 +44,13 @@ def add_frontend_cmd(
         bool,
         typer.Option("--force", help="Refresh frontend even if already present."),
     ] = False,
+    form_mode: Annotated[
+        str,
+        typer.Option(
+            "--form-mode",
+            help="With --crud: where the create and edit form opens: page (default) or modal (a dialog).",
+        ),
+    ] = "page",
     locale: Annotated[
         str | None,
         typer.Option(
@@ -76,6 +83,7 @@ def add_frontend_cmd(
                 crud=options.crud,
                 force=options.force,
                 locale=options.locale,
+                form_mode=form_mode,
             ),
             dry_run=dry_run,
         )

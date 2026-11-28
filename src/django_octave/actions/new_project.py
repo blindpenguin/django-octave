@@ -55,6 +55,11 @@ class NewProjectArgs:
         default=False,
     )
     celery: bool = arg_field("Wire Celery + Redis after project create.", default=False)
+    form_mode: str = arg_field(
+        "With crud: where the create and edit form opens: `page` (a page of its own, the "
+        "default) or `modal` (a dialog). Applies to every model generated.",
+        default="page",
+    )
     locale: str = arg_field(
         "Languages of the project, comma-separated (for example en,de). The first one "
         "is the fallback. English and German come translated; any other language gets "
@@ -89,7 +94,7 @@ def _later_steps(args: NewProjectArgs, ctx: ProjectContext) -> str:
             return f"Frontend setup failed: {exc}"
         if args.crud:
             try:
-                generate_crud_all(ctx.target_dir, force=False)
+                generate_crud_all(ctx.target_dir, force=False, form_mode=args.form_mode)
             except EXPECTED_ERRORS as exc:
                 return f"CRUD generation failed: {exc}"
     if args.celery:
