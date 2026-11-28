@@ -184,6 +184,19 @@ def test_equal_ports_are_refused(tmp_path: Path) -> None:
     assert any("must differ" in p for p in plan.problems)
 
 
+def test_a_listening_port_is_in_use_and_a_closed_one_is_free() -> None:
+    import socket
+
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        port = listener.getsockname()[1]
+
+        assert dev.port_is_free(port) is False
+
+    assert dev.port_is_free(port) is True
+
+
 # --- ports reach the other side --------------------------------------------------
 
 
