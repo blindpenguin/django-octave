@@ -507,3 +507,34 @@ def test_the_tool_layer_does_not_import_the_mcp_sdk_or_the_cli_libraries() -> No
     ).stdout
 
     assert out.strip() == "[]"
+
+
+def test_new_project_sets_up_agents_inside_the_root(
+    config: McpConfig, root: Path
+) -> None:
+    result = call_tool(
+        "new_project",
+        {
+            "name": "demo",
+            "agents": ["claude", "windsurf"],
+            "agent_server_command": "uvx --from ./local django-octave-mcp",
+            "dry_run": False,
+        },
+        config,
+    )
+
+    assert result.is_error is False
+    assert (root / "demo" / ".mcp.json").is_file()
+    assert (root / "demo" / ".devin" / "mcp_config.json").is_file()
+    assert str(root) not in json.dumps(result.data)
+
+
+def test_new_project_refuses_an_unknown_agent_before_writing(
+    config: McpConfig, root: Path
+) -> None:
+    result = call_tool(
+        "new_project", {"name": "demo", "agents": ["emacs"], "dry_run": False}, config
+    )
+
+    assert result.is_error is True
+    assert not (root / "demo").exists()

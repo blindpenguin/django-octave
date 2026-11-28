@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import dataclasses
-import shlex
 from pathlib import Path
 from typing import Annotated
 
@@ -11,13 +10,8 @@ import typer
 from rich.markdown import Markdown
 
 from django_octave.actions.base import ActionResult
-from django_octave.agent_install.apply import apply_plan
-from django_octave.agent_install.base import (
-    DEFAULT_SERVER_COMMAND,
-    InstallOptions,
-)
-from django_octave.agent_install.edits import InstallError
-from django_octave.agent_install.targets import TARGETS, get_target
+from django_octave.agent_install.service import install_target, parse_server_command
+from django_octave.agent_install.targets import TARGETS
 from django_octave.cli import app
 from django_octave.commands._common import (
     DryRunOption,
@@ -28,18 +22,6 @@ from django_octave.commands._common import (
 )
 
 _TARGET_HELP = f"The agent to set up: {', '.join(TARGETS)}."
-
-
-def _server_command(raw: str | None) -> tuple[str, ...]:
-    if raw is None:
-        return DEFAULT_SERVER_COMMAND
-    parts = tuple(shlex.split(raw))
-    if not parts:
-        msg = (
-            "--server-command is empty; give the command that starts django-octave-mcp"
-        )
-        raise InstallError(msg)
-    return parts
 
 
 def _summary(
@@ -96,33 +78,25 @@ def agent_install_cmd(
         msg = f"Missing option '--target'. {_TARGET_HELP}"
         raise typer.BadParameter(msg)
     with handle_errors():
-        chosen = get_target(target)
         root = path.expanduser().resolve()
         if not root.is_dir():
             msg = f"Project directory {root} does not exist"
             raise FileNotFoundError(msg)
-        options = InstallOptions(
-            target=chosen.name,
-            root=root,
-            dry_run=dry_run,
+        report = install_target(
+            root,
+            target,
+            parse_server_command(server_command),
             force=force,
+            dry_run=dry_run,
             user_path=user_config.expanduser().resolve() if user_config else None,
-            server_command=_server_command(server_command),
         )
-        plan = chosen.plan(options)
-        notes = plan.notes
-        if chosen.alias_note and target.strip().lower() != chosen.name:
-            notes = (
-                chosen.alias_note.format(typed=target.strip(), name=chosen.name),
-                *notes,
-            )
-        result = apply_plan(plan.files, root=root, dry_run=dry_run, force=force)
-    result = _summary(chosen.name, result, notes, plan.sections)
+    notes = report.notes
+    result = _summary(report.target, report.result, notes, report.sections)
     if dry_run:
         console.print(plan_renderable(result))
         for note in notes:
             console.print(Markdown(f"- {note}"))
-        for section in plan.sections:
+        for section in report.sections:
             console.print(Markdown(section))
     else:
         console.print(summary_markdown(result))

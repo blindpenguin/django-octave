@@ -398,6 +398,8 @@ Writes files. Previews unless `dry_run` is false. `force=true` replaces what exi
 | `celery` | boolean | no | `false` | Wire Celery + Redis after project create. |
 | `form_mode` | string | no | `page` | With crud: where the create and edit form opens: `page` (a page of its own, the default) or `modal` (a dialog). Applies to every model generated. |
 | `locale` | string | no | `en` | Languages of the project, comma-separated (for example en,de). The first one is the fallback. English and German come translated; any other language gets English placeholder texts. Used for the frontend and Django's LANGUAGES. |
+| `agents` | list of string | no | `[]` | Set up these AI coding agents in the new project, as `agent-install` does (`claude`, `codex`, `copilot`, `cursor`, `devin`, `lmstudio`, `vibe` or `agents-md`). Only files inside the project are written. Default: none. |
+| `agent_server_command` | string | no |  | With agents: the command that starts the MCP server (default: uvx --from 'django-octave[mcp]' django-octave-mcp). |
 | `dry_run` | boolean | no | `true` | Preview only: report what would change without writing anything (default true). Pass false to write the files. |
 
 CLI: `django-octave new [OPTIONS] [name]`
@@ -416,4 +418,6 @@ CLI: `django-octave new [OPTIONS] [name]`
 | `--form-mode` | With --crud: where the create and edit form opens: page (default) or modal (a dialog). |
 | `--locale` | Languages, comma-separated, the first is the fallback (default: en; prompted with --frontend when omitted). English and German come translated, other languages get English placeholders. |
 | `--celery`, `--no-celery` | Wire Celery + Redis after project create (default: off). |
+| `--agent` | Set up an AI coding agent in the project, as agent-install does (repeatable; see agent-install for the targets). Default: none; prompted in a terminal when omitted. |
+| `--agent-server-command` | With --agent: the command that starts the MCP server (default: uvx --from 'django-octave\[mcp]' django-octave-mcp). |
 | `--dry-run` | Show what would change and write nothing. |

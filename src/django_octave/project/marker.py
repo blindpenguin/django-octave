@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 import tomllib
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from importlib import metadata
 from pathlib import Path
@@ -28,6 +29,7 @@ UNKNOWN = "unknown"
 
 _DATABASES = frozenset(choice.value for choice in DatabaseChoice)
 _FEATURES = ("frontend", "register", "crud", "celery")
+_AGENT_RE = re.compile(r"[a-z][a-z0-9-]{0,31}")
 _VERSION_RE = re.compile(r"[0-9]+(?:\.[0-9]+){0,3}[A-Za-z0-9.+-]{0,32}")
 _RELEASE_RE = re.compile(r"[0-9]+(?:\.[0-9]+)*")
 _FIX = "fix or delete the file"
@@ -58,6 +60,8 @@ class Marker:
     register: bool
     crud: bool
     celery: bool
+    agents: tuple[str, ...] = ()
+    """Canonical names of the agents set up for the project (sorted, no duplicates)."""
 
 
 def _valid_version(value: str) -> bool:
@@ -98,6 +102,18 @@ def _validate_for_write(marker: Marker) -> None:
     if marker.database not in _DATABASES:
         msg = f"Refusing to write {FILENAME}: invalid database {marker.database!r}"
         raise MarkerError(msg)
+    if not _valid_agents(marker.agents):
+        msg = f"Refusing to write {FILENAME}: invalid agents {marker.agents!r}"
+        raise MarkerError(msg)
+
+
+def _valid_agents(agents: object) -> bool:
+    """A sorted tuple or list of unique agent names, each a plain lowercase word."""
+    return (
+        isinstance(agents, (tuple, list))
+        and all(isinstance(a, str) and _AGENT_RE.fullmatch(a) for a in agents)
+        and list(agents) == sorted(set(agents))
+    )
 
 
 def _toml_bool(value: bool) -> str:
@@ -122,7 +138,16 @@ def render_marker(marker: Marker) -> str:
         f"register = {_toml_bool(marker.register)}\n"
         f"crud = {_toml_bool(marker.crud)}\n"
         f"celery = {_toml_bool(marker.celery)}\n"
+        f"{_agents_text(marker)}"
     )
+
+
+def _agents_text(marker: Marker) -> str:
+    """The ``[agents]`` table, or nothing when no agent was set up (older bytes stay)."""
+    if not marker.agents:
+        return ""
+    names = ", ".join(f'"{name}"' for name in marker.agents)
+    return f"\n[agents]\ntargets = [{names}]\n"
 
 
 def write_marker(root: Path, marker: Marker) -> Path:
@@ -176,6 +201,7 @@ def read_marker(root: Path) -> Marker | None:
         allowed = ", ".join(sorted(_DATABASES))
         raise _problem(path, f"database in [project] must be one of: {allowed}")
     features = _table(path, data, "features")
+    agents = _read_agents(path, data)
     return Marker(
         schema=schema,
         generator_version=version,
@@ -186,7 +212,39 @@ def read_marker(root: Path) -> Marker | None:
         register=_bool(path, features, "features", "register"),
         crud=_bool(path, features, "features", "crud"),
         celery=_bool(path, features, "features", "celery"),
+        agents=agents,
     )
+
+
+def _read_agents(path: Path, data: dict[str, object]) -> tuple[str, ...]:
+    """The optional ``[agents]`` table; a marker written before it existed has none."""
+    if "agents" not in data:
+        return ()
+    table = data["agents"]
+    targets = table.get("targets") if isinstance(table, dict) else None
+    if not isinstance(targets, list) or not _valid_agents(targets):
+        raise _problem(
+            path,
+            "targets in [agents] must be a sorted list of unique lowercase names",
+        )
+    return tuple(targets)
+
+
+def update_agents(root: Path, names: Iterable[str]) -> bool:
+    """Add agent names to an existing marker; return whether the file was written.
+
+    Names are merged with the recorded ones, sorted and deduplicated. Nothing is written
+    (and no file is created) when the project has no marker, and a marker that already
+    lists the names is not rewritten.
+    """
+    marker = read_marker(root)
+    if marker is None:
+        return False
+    merged = tuple(sorted({*marker.agents, *names}))
+    if merged == marker.agents:
+        return False
+    write_marker(root, replace(marker, agents=merged))
+    return True
 
 
 def update_features(root: Path, **changes: bool) -> bool:

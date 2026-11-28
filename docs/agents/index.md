@@ -48,6 +48,8 @@ django-octave agent-install --target claude --dry-run   # see what would be writ
 django-octave agent-install --target claude
 ```
 
+You can also do this while creating the project: `django-octave new myapi --agent claude` (see [Agents from the start](../commands/new.md#agents-from-the-start)).
+
 It writes only files inside your project, edits only its own marked blocks in files you also edit, refuses a file it cannot parse, and changes nothing when run twice. See [`agent-install`](../commands/agent-install.md) for the options.
 
 | Target | What it sets up | Page |

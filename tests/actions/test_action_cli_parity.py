@@ -31,6 +31,7 @@ RENAMED: dict[tuple[str, str], str] = {
     ("add_model", "field"): "fields",  # --field is repeatable and merges into fields
     ("add_viewset", "filter_fields"): "filters",
     ("add_frontend_crud", "fk_label"): "fk_labels",
+    ("new_project", "agent"): "agents",  # --agent is repeatable
 }
 # CLI "--no-x" flags whose action field is the positive "x".
 INVERTED: dict[tuple[str, str], str] = {

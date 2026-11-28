@@ -30,5 +30,6 @@ uv run django-octave agent-install --target lmstudio
 - A JSON config gets one `django-octave` entry; other servers and keys, their order and the indentation are kept.
 - A file that cannot be parsed (invalid JSON or TOML, unbalanced markers) is refused and left alone, and when any file is refused **nothing** is written. If a write fails part-way, the files already written are put back.
 - Running the command again changes nothing.
+- In a project with an `.octave.toml`, the target is added to its `[agents]` record; a project without one is left without. [`new --agent`](new.md#agents-from-the-start) does the same set-up while creating a project.
 
 Each target writes different files; see its page under [Agents](../agents/index.md#set-up-an-agent).

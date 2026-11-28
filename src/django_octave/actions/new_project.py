@@ -66,6 +66,17 @@ class NewProjectArgs:
         "English placeholder texts. Used for the frontend and Django's LANGUAGES.",
         default="en",
     )
+    agents: list[str] = arg_field(
+        "Set up these AI coding agents in the new project, as `agent-install` does "
+        "(`claude`, `codex`, `copilot`, `cursor`, `devin`, `lmstudio`, `vibe` or "
+        "`agents-md`). Only files inside the project are written. Default: none.",
+        default_factory=list,
+    )
+    agent_server_command: str | None = arg_field(
+        "With agents: the command that starts the MCP server (default: "
+        "uvx --from 'django-octave[mcp]' django-octave-mcp).",
+        default=None,
+    )
 
 
 def project_dir(args: NewProjectArgs) -> Path:
@@ -75,12 +86,58 @@ def project_dir(args: NewProjectArgs) -> Path:
     return args.path.expanduser().resolve() / slug
 
 
-def _later_steps(args: NewProjectArgs, ctx: ProjectContext) -> str:
-    """Run the optional steps after the project exists; return the first failure.
+@dataclass(frozen=True, slots=True)
+class _Steps:
+    """What the optional steps after the project report back."""
+
+    failure: str = ""
+    notes: tuple[str, ...] = ()
+    sections: tuple[str, ...] = ()
+
+
+def _agent_step(
+    ctx: ProjectContext, agents: tuple[str, ...], command: tuple[str, ...]
+) -> _Steps:
+    """Set up each agent inside the new project (never ``--force``, never user files)."""
+    # Imported here: the agent targets import the action registry, which imports this module.
+    from django_octave.agent_install.service import install_target
+
+    notes: list[str] = []
+    sections: list[str] = []
+    for name in agents:
+        try:
+            report = install_target(ctx.target_dir, name, command)
+        except EXPECTED_ERRORS as exc:
+            return _Steps(
+                f"Agent setup failed: {exc} (agent: {name})",
+                tuple(notes),
+                tuple(sections),
+            )
+        notes.append(f"Set up the `{name}` agent.")
+        notes.extend(report.notes)
+        sections.extend(report.sections)
+    return _Steps(notes=tuple(notes), sections=tuple(sections))
+
+
+def _later_steps(
+    args: NewProjectArgs,
+    ctx: ProjectContext,
+    agents: tuple[str, ...] = (),
+    command: tuple[str, ...] = (),
+) -> _Steps:
+    """Run the optional steps after the project exists; return what they report.
 
     Each step reports its own failure and stops the ones after it, but the project that
     was already created stays, as it always did.
     """
+    failure = _project_steps(args, ctx)
+    if failure or not agents:
+        return _Steps(failure=failure)
+    return _agent_step(ctx, agents, command)
+
+
+def _project_steps(args: NewProjectArgs, ctx: ProjectContext) -> str:
+    """The frontend, CRUD and Celery steps; return the first failure."""
     if args.frontend:
         try:
             setup_frontend(
@@ -105,8 +162,23 @@ def _later_steps(args: NewProjectArgs, ctx: ProjectContext) -> str:
     return ""
 
 
+_DEFAULT_COMMAND_WARNING = (
+    "The agents start the MCP server with `uvx --from 'django-octave[mcp]' "
+    "django-octave-mcp`, which installs django-octave from PyPI. The package may not be "
+    "published there yet; pass --agent-server-command to use your own command."
+)
+
+
 def run(args: NewProjectArgs) -> ActionOutcome:
     require_arguments(args, "name")
+    from django_octave.agent_install.service import (  # see _agent_step
+        parse_server_command,
+        resolve_agents,
+    )
+
+    # Refused before the first file is written.
+    agents = resolve_agents(args.agents)
+    command = parse_server_command(args.agent_server_command) if agents else ()
     options = NewProjectOptions(
         name=args.name,
         path=args.path,
@@ -127,7 +199,7 @@ def run(args: NewProjectArgs) -> ActionOutcome:
             f"Overwrote {report.overwritten} existing file(s); "
             "files outside the generated tree were kept.",
         )
-    failure = _later_steps(args, ctx)
+    steps = _later_steps(args, ctx, agents, command)
     placeholders = untranslated(parse_locales(args.locale)) if args.frontend else []
     if placeholders:
         warnings = (
@@ -135,11 +207,14 @@ def run(args: NewProjectArgs) -> ActionOutcome:
             f"No translation is bundled for {', '.join(placeholders)}: the texts in "
             "frontend/src/locales/ are English placeholders to translate.",
         )
+    if agents and args.agent_server_command is None:
+        warnings = (*warnings, _DEFAULT_COMMAND_WARNING)
     return ActionOutcome(
         title=f"Created `{ctx.project_slug}`",
         warnings=warnings,
-        sections=(next_steps_markdown(ctx, PROJECT_ROOT_TOKEN),),
-        failure=failure,
+        notes=steps.notes,
+        sections=(next_steps_markdown(ctx, PROJECT_ROOT_TOKEN), *steps.sections),
+        failure=steps.failure,
     )
 
 

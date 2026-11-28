@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+from rich.markup import escape
 
 from django_octave.actions.new_project import ACTION, NewProjectArgs
 from django_octave.actions.runner import run_action
@@ -113,6 +114,28 @@ def new_project(
             help="Wire Celery + Redis after project create (default: off).",
         ),
     ] = False,
+    agent: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--agent",
+            metavar="TARGET",
+            help=(
+                "Set up an AI coding agent in the project, as agent-install does "
+                "(repeatable; see agent-install for the targets). Default: none; "
+                "prompted in a terminal when omitted."
+            ),
+        ),
+    ] = None,
+    agent_server_command: Annotated[
+        str | None,
+        typer.Option(
+            "--agent-server-command",
+            help=(
+                "With --agent: the command that starts the MCP server "
+                "(default: uvx --from 'django-octave\\[mcp]' django-octave-mcp)."
+            ),
+        ),
+    ] = None,
     dry_run: DryRunOption = False,
 ) -> None:
     """Create a production-ready Django REST API project."""
@@ -129,6 +152,8 @@ def new_project(
         crud=crud,
         force=force,
         locale=locale,
+        agents=agent,
+        agent_server_command=agent_server_command,
     )
     with handle_errors():
         result = run_action(
@@ -146,11 +171,13 @@ def new_project(
                 celery=celery,
                 locale=options.locale,
                 form_mode=form_mode,
+                agents=list(options.agents),
+                agent_server_command=options.agent_server_command,
             ),
             dry_run=dry_run,
         )
     for warning in result.warnings:
-        console.print(f"[yellow]{warning}[/yellow]")
+        console.print(f"[yellow]{escape(warning)}[/yellow]")
     exit_if_failed(result)
     console.print(
         plan_renderable(result)

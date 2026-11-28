@@ -27,3 +27,5 @@ class NewProjectOptions:
     crud: bool
     force: bool
     locale: str = "en"
+    agents: tuple[str, ...] = ()
+    agent_server_command: str | None = None

@@ -20,6 +20,7 @@ from django_octave.project.marker import (
     new_marker,
     read_marker,
     render_marker,
+    update_agents,
     update_features,
     write_marker,
 )
@@ -431,3 +432,75 @@ def test_update_features_with_an_invalid_marker_raises_and_leaves_the_file(
         update_features(tmp_path, celery=True)
 
     assert (tmp_path / FILENAME).read_bytes() == before
+
+
+def test_render_marker_without_agents_has_no_agents_table() -> None:
+    text = render_marker(_marker())
+
+    assert "agents" not in text
+    assert text.endswith("celery = false\n")
+
+
+def test_marker_with_agents_round_trips(tmp_path: Path) -> None:
+    write_marker(tmp_path, _marker(agents=("claude", "vibe")))
+
+    marker = read_marker(tmp_path)
+
+    assert marker is not None
+    assert marker.agents == ("claude", "vibe")
+    assert '[agents]\ntargets = ["claude", "vibe"]\n' in (
+        tmp_path / ".octave.toml"
+    ).read_text(encoding="utf-8")
+
+
+def test_read_marker_without_agents_table_has_no_agents(tmp_path: Path) -> None:
+    (tmp_path / ".octave.toml").write_text(VALID_TEXT, encoding="utf-8")
+
+    marker = read_marker(tmp_path)
+
+    assert marker is not None
+    assert marker.agents == ()
+
+
+@pytest.mark.parametrize(
+    "targets",
+    [
+        '["vibe", "claude"]',
+        '["claude", "claude"]',
+        '["Claude"]',
+        '["a b"]',
+        "[1]",
+        '"claude"',
+    ],
+)
+def test_read_marker_refuses_invalid_agents(tmp_path: Path, targets: str) -> None:
+    text = VALID_TEXT + f"\n[agents]\ntargets = {targets}\n"
+    (tmp_path / ".octave.toml").write_text(text, encoding="utf-8")
+
+    with pytest.raises(MarkerError, match="agents"):
+        read_marker(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "agents", [("vibe", "claude"), ("x\ny",), ("claude", "claude")]
+)
+def test_render_marker_refuses_invalid_agents(agents: tuple[str, ...]) -> None:
+    with pytest.raises(MarkerError, match="agents"):
+        render_marker(_marker(agents=agents))
+
+
+def test_update_agents_merges_sorts_and_skips_a_rewrite(tmp_path: Path) -> None:
+    write_marker(tmp_path, _marker())
+
+    assert update_agents(tmp_path, ["vibe"]) is True
+    assert update_agents(tmp_path, ["claude", "vibe"]) is True
+    assert update_agents(tmp_path, ["claude"]) is False  # already recorded
+
+    marker = read_marker(tmp_path)
+    assert marker is not None
+    assert marker.agents == ("claude", "vibe")
+
+
+def test_update_agents_does_nothing_without_a_marker(tmp_path: Path) -> None:
+    assert update_agents(tmp_path, ["claude"]) is False
+    assert not (tmp_path / ".octave.toml").exists()

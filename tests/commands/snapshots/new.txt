@@ -7,46 +7,65 @@
 │   name      <str>  Project directory name.                                                       │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮
-│ --path                                   <path>                     Parent directory for the     │
-│                                                                     project (default: current    │
-│                                                                     directory).                  │
-│                                                                     [default: .]                 │
-│ --database      -d                       <sqlite|postgres|mariadb>  Database backend.            │
-│ --docker            --no-docker          <bool>                     Include Dockerfile and       │
-│                                                                     Compose files for dev and    │
-│                                                                     prod.                        │
-│ --multitenancy      --no-multitenancy    <bool>                     Enable first-party row-level │
-│                                                                     multitenancy.                │
-│ --frontend          --no-frontend        <bool>                     Scaffold Vue + Nuxt UI       │
-│                                                                     frontend after create.       │
-│ --register          --no-register        <bool>                     With --frontend: include     │
-│                                                                     signup page + registration   │
-│                                                                     API.                         │
-│ --crud              --no-crud            <bool>                     With --frontend: generate    │
-│                                                                     Vue CRUD for all             │
-│                                                                     ModelViewSets.               │
-│ --force                                  <bool>                     Generate into a non-empty    │
-│                                                                     directory: generated files   │
-│                                                                     are overwritten, everything  │
-│                                                                     else is kept.                │
-│ --form-mode                              <str>                      With --crud: where the       │
-│                                                                     create and edit form opens:  │
-│                                                                     page (default) or modal (a   │
-│                                                                     dialog).                     │
-│                                                                     [default: page]              │
-│ --locale                                 <str>                      Languages, comma-separated,  │
-│                                                                     the first is the fallback    │
-│                                                                     (default: en; prompted with  │
-│                                                                     --frontend when omitted).    │
-│                                                                     English and German come      │
-│                                                                     translated, other languages  │
-│                                                                     get English placeholders.    │
-│ --celery            --no-celery          <bool>                     Wire Celery + Redis after    │
-│                                                                     project create (default:     │
-│                                                                     off).                        │
-│                                                                     [default: no-celery]         │
-│ --dry-run                                <bool>                     Show what would change and   │
-│                                                                     write nothing.               │
-│ --help                                   <bool>                     Show this message and exit.  │
+│ --path                                           <path>                  Parent directory for    │
+│                                                                          the project (default:   │
+│                                                                          current directory).     │
+│                                                                          [default: .]            │
+│ --database              -d                       <sqlite|postgres|maria  Database backend.       │
+│                                                  db>                                             │
+│ --docker                    --no-docker          <bool>                  Include Dockerfile and  │
+│                                                                          Compose files for dev   │
+│                                                                          and prod.               │
+│ --multitenancy              --no-multitenancy    <bool>                  Enable first-party      │
+│                                                                          row-level multitenancy. │
+│ --frontend                  --no-frontend        <bool>                  Scaffold Vue + Nuxt UI  │
+│                                                                          frontend after create.  │
+│ --register                  --no-register        <bool>                  With --frontend:        │
+│                                                                          include signup page +   │
+│                                                                          registration API.       │
+│ --crud                      --no-crud            <bool>                  With --frontend:        │
+│                                                                          generate Vue CRUD for   │
+│                                                                          all ModelViewSets.      │
+│ --force                                          <bool>                  Generate into a         │
+│                                                                          non-empty directory:    │
+│                                                                          generated files are     │
+│                                                                          overwritten, everything │
+│                                                                          else is kept.           │
+│ --form-mode                                      <str>                   With --crud: where the  │
+│                                                                          create and edit form    │
+│                                                                          opens: page (default)   │
+│                                                                          or modal (a dialog).    │
+│                                                                          [default: page]         │
+│ --locale                                         <str>                   Languages,              │
+│                                                                          comma-separated, the    │
+│                                                                          first is the fallback   │
+│                                                                          (default: en; prompted  │
+│                                                                          with --frontend when    │
+│                                                                          omitted). English and   │
+│                                                                          German come translated, │
+│                                                                          other languages get     │
+│                                                                          English placeholders.   │
+│ --celery                    --no-celery          <bool>                  Wire Celery + Redis     │
+│                                                                          after project create    │
+│                                                                          (default: off).         │
+│                                                                          [default: no-celery]    │
+│ --agent                                          TARGET                  Set up an AI coding     │
+│                                                                          agent in the project,   │
+│                                                                          as agent-install does   │
+│                                                                          (repeatable; see        │
+│                                                                          agent-install for the   │
+│                                                                          targets). Default:      │
+│                                                                          none; prompted in a     │
+│                                                                          terminal when omitted.  │
+│ --agent-server-command                           <str>                   With --agent: the       │
+│                                                                          command that starts the │
+│                                                                          MCP server (default:    │
+│                                                                          uvx --from              │
+│                                                                          'django-octave[mcp]'    │
+│                                                                          django-octave-mcp).     │
+│ --dry-run                                        <bool>                  Show what would change  │
+│                                                                          and write nothing.      │
+│ --help                                           <bool>                  Show this message and   │
+│                                                                          exit.                   │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
 

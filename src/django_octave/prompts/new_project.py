@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 import typer
@@ -32,6 +33,8 @@ def resolve_new_project_options(
     crud: bool | None,
     force: bool,
     locale: str | None = None,
+    agents: Sequence[str] | None = None,
+    agent_server_command: str | None = None,
 ) -> NewProjectOptions:
     """Fill missing options via prompts when stdin is a TTY; else fail."""
     interactive = sys.stdin.isatty()
@@ -125,6 +128,10 @@ def resolve_new_project_options(
             else "en"
         )
 
+    chosen = _resolve_agents(agents, interactive=interactive)
+    if chosen and interactive and agent_server_command is None:
+        agent_server_command = _ask_server_command()
+
     if missing:
         joined = ", ".join(missing)
         console.print(
@@ -152,4 +159,47 @@ def resolve_new_project_options(
         crud=crud,
         force=force,
         locale=locale,
+        agents=chosen,
+        agent_server_command=agent_server_command if chosen else None,
     )
+
+
+def _resolve_agents(
+    agents: Sequence[str] | None, *, interactive: bool
+) -> tuple[str, ...]:
+    """The agents to set up: those given, else (in a terminal only) the answer to a question.
+
+    Unknown names are refused here, before anything is written. Nothing is asked when
+    ``--agent`` was given or when there is no terminal, so scripts never block.
+    """
+    # Imported here: the agent targets import the action registry, which imports the actions.
+    from django_octave.agent_install.service import known_targets, resolve_agents
+    from django_octave.agent_install.targets import UnknownTargetError
+
+    try:
+        if agents is not None:
+            return resolve_agents(agents)
+        if not interactive:
+            return ()
+        answer = Prompt.ask(
+            f"AI agents to set up (comma-separated: {known_targets()}; Enter for none)",
+            default="",
+            show_default=False,
+            console=console,
+        )
+        return resolve_agents(
+            [part.strip() for part in answer.split(",") if part.strip()]
+        )
+    except UnknownTargetError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+
+
+def _ask_server_command() -> str | None:
+    """Offer the default MCP server command; ``None`` keeps it."""
+    from django_octave.agent_install.base import DEFAULT_SERVER_COMMAND
+
+    default = " ".join(DEFAULT_SERVER_COMMAND)
+    answer = Prompt.ask(
+        "Command that starts the MCP server", default=default, console=console
+    ).strip()
+    return None if answer == default else answer
