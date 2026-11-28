@@ -64,6 +64,9 @@ def _template_context(spec: ResourceSpec) -> dict[str, object]:
         "writable_fields": [_field_context(f) for f in writable],
         "list_fields": [_field_context(f) for f in list_fields],
         "has_fk": any(f.kind == "fk" for f in writable),
+        "filters": list(spec.filters),
+        "sorts": list(spec.sorts),
+        "search": spec.search,
     }
 
 

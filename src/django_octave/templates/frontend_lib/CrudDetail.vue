@@ -1,4 +1,4 @@
-<!-- django-octave:lib 1 -->
+<!-- django-octave:lib 2 -->
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 

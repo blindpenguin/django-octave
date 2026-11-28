@@ -34,6 +34,21 @@ class CrudField:
 
 
 @dataclass(frozen=True, slots=True)
+class CrudFilter:
+    """One filter of a generated list page, derived from the viewset's ``filterset_fields``."""
+
+    key: str
+    label: str
+    kind: Literal["single", "multi"]
+    param: str
+    """API query parameter: ``status``, or ``category__in`` for several values."""
+    options: tuple[tuple[str, str], ...] = ()
+    """Fixed ``(value, label)`` options (booleans); empty for a relation."""
+    related_plural: str | None = None
+    related_label_field: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class ResourceSpec:
     """A ModelViewSet-backed API resource discoverable for CRUD pages."""
 
@@ -50,3 +65,18 @@ class ResourceSpec:
 
     owner_field: str | None = None
     """Owner attribute of an owner-scoped viewset (``owner_field = "..."``); read-only in the SPA."""
+
+    filterset_fields: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    """``(field, lookups)`` read from the viewset's ``filterset_fields`` (list or dict form)."""
+
+    search_fields: tuple[str, ...] = ()
+    ordering_fields: tuple[str, ...] = ()
+
+    filters: tuple[CrudFilter, ...] = ()
+    """Filters derived by ``enrich_resource``."""
+
+    sorts: tuple[tuple[str, str], ...] = ()
+    """``(ordering value, label)`` pairs, both directions per ordering field."""
+
+    search: bool = False
+    """The viewset has ``search_fields``, so the list shows a search box."""

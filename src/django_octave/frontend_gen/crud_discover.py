@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import re
 from pathlib import Path
 
@@ -45,6 +46,53 @@ def _owner_field(bases: str, class_body: str) -> str | None:
         return None
     match = _OWNER_FIELD_RE.search(class_body)
     return match.group("field") if match else "owner"
+
+
+def _literal(node: ast.expr) -> object:
+    try:
+        return ast.literal_eval(node)
+    except ValueError:
+        return None  # not a literal (a name, a call, ...): treated as absent
+
+
+def _names(value: object) -> tuple[str, ...]:
+    if isinstance(value, (list, tuple)):
+        return tuple(v for v in value if isinstance(v, str))
+    return ()
+
+
+def _filterset(value: object) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    """``filterset_fields`` as ``(field, lookups)``: a list means ``exact`` only."""
+    if isinstance(value, dict):
+        return tuple(
+            (name, _names(lookups) or ("exact",))
+            for name, lookups in value.items()
+            if isinstance(name, str)
+        )
+    return tuple((name, ("exact",)) for name in _names(value))
+
+
+def viewset_lists(source: str) -> dict[str, dict[str, object]]:
+    """``filterset_fields``, ``search_fields`` and ``ordering_fields`` per viewset class.
+
+    Read from the source with ``ast``; a value that is not a literal counts as absent.
+    """
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return {}
+    found: dict[str, dict[str, object]] = {}
+    for node in tree.body:
+        if not isinstance(node, ast.ClassDef):
+            continue
+        values: dict[str, object] = {}
+        for statement in node.body:
+            if isinstance(statement, ast.Assign):
+                for target in statement.targets:
+                    if isinstance(target, ast.Name):
+                        values[target.id] = _literal(statement.value)
+        found[node.name] = values
+    return found
 
 
 def _split_viewset_classes(source: str) -> list[tuple[str, str, str]]:
@@ -95,6 +143,7 @@ def discover_app_resources(project_root: Path, app_name: str) -> list[ResourceSp
             )
         )
 
+    lists = viewset_lists(views_src)
     specs: list[ResourceSpec] = []
     for vs_name, bases, body in _split_viewset_classes(views_src):
         if not _is_model_viewset(bases):
@@ -130,6 +179,11 @@ def discover_app_resources(project_root: Path, app_name: str) -> list[ResourceSp
                 viewset_name=vs_name,
                 skip_reason=skip,
                 owner_field=_owner_field(bases, body),
+                filterset_fields=_filterset(
+                    lists.get(vs_name, {}).get("filterset_fields")
+                ),
+                search_fields=_names(lists.get(vs_name, {}).get("search_fields")),
+                ordering_fields=_names(lists.get(vs_name, {}).get("ordering_fields")),
             )
         )
     return specs

@@ -1,4 +1,4 @@
-// django-octave:lib 1
+// django-octave:lib 2
 // Shared contracts for the generated CRUD pages. Written once per project; edit freely,
 // django-octave never overwrites this folder.
 
@@ -32,6 +32,31 @@ export interface FieldConfig {
   relation?: RelationConfig
 }
 
+export interface FilterOption {
+  value: string
+  label: string
+}
+
+export interface FilterConfig {
+  /** Name in the URL query and in the filter list. */
+  key: string
+  label: string
+  /** `single` applies one value, `multi` several. */
+  kind: 'single' | 'multi'
+  /** API query parameter: `active`, or `category__in` for several values. */
+  param: string
+  /** Fixed options, for example Yes and No. Absent for a relation. */
+  options?: FilterOption[]
+  /** The rows of a related collection offer the values. */
+  relation?: RelationConfig
+}
+
+export interface SortOption {
+  /** The API ordering value: `title` or `-title`. */
+  value: string
+  label: string
+}
+
 export interface CrudConfig {
   /** Display name of the model, for example `Note`. */
   name: string
@@ -46,4 +71,10 @@ export interface CrudConfig {
     /** Fields joined into the row subtitle. */
     secondary: string[]
   }
+  /** Filters offered in the Filter panel; empty hides the Filter button. */
+  filters: FilterConfig[]
+  /** Show the search box (the viewset has search fields). */
+  search: boolean
+  /** Sort options; empty hides the Sort button. */
+  sorts: SortOption[]
 }

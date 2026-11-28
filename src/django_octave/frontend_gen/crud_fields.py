@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 from django_octave.frontend_gen.crud_discover import discover_app_resources
-from django_octave.frontend_gen.crud_types import CrudField, CrudFieldKind, ResourceSpec
+from django_octave.frontend_gen.crud_types import (
+    CrudField,
+    CrudFieldKind,
+    CrudFilter,
+    ResourceSpec,
+)
 from django_octave.frontend_gen.str_label import (
     parse_simple_str_attr,
     str_method_is_complex,
@@ -16,6 +22,7 @@ from django_octave.inspect.model_fields import (
     resolve_related_app_and_model,
 )
 from django_octave.models_gen.writer import ModelWriteError
+from django_octave.naming import humanize_field_label
 
 _LABEL_CANDIDATES = ("name", "title", "email", "slug")
 _STRINGISH = frozenset({"CharField", "SlugField", "EmailField"})
@@ -231,6 +238,71 @@ def build_crud_fields(
     return tuple(fields), warnings
 
 
+_BOOLEAN_OPTIONS = (("true", "Yes"), ("false", "No"))
+
+
+def build_crud_filters(
+    spec: ResourceSpec, fields: tuple[CrudField, ...]
+) -> tuple[tuple[CrudFilter, ...], list[str]]:
+    """The list filters for a viewset's ``filterset_fields``.
+
+    A foreign key filters by several values when the viewset allows the ``in`` lookup,
+    otherwise by one. A boolean is Yes or No. Other kinds get no filter: text is covered
+    by search, and a warning is given only for numbers, which have no usable control.
+    """
+    by_name = {f.name: f for f in fields}
+    filters: list[CrudFilter] = []
+    warnings: list[str] = []
+    for name, lookups in spec.filterset_fields:
+        field = by_name.get(name)
+        if field is None or field.kind == "readonly":
+            continue
+        label = humanize_field_label(name)
+        if field.kind == "fk" and field.related_plural:
+            many = "in" in lookups
+            filters.append(
+                CrudFilter(
+                    key=name,
+                    label=label,
+                    kind="multi" if many else "single",
+                    param=f"{name}__in" if many else name,
+                    related_plural=field.related_plural,
+                    related_label_field=field.related_label_field,
+                )
+            )
+        elif field.kind == "boolean":
+            filters.append(
+                CrudFilter(
+                    key=name,
+                    label=label,
+                    kind="single",
+                    param=name,
+                    options=_BOOLEAN_OPTIONS,
+                )
+            )
+        elif field.kind in {"number", "decimal"}:
+            warnings.append(
+                f"{spec.app_name}.{spec.model_name}: no list filter for {name!r} "
+                f"({field.kind} field)"
+            )
+    return tuple(filters), warnings
+
+
+def build_crud_sorts(
+    spec: ResourceSpec, fields: tuple[CrudField, ...]
+) -> tuple[tuple[str, str], ...]:
+    """Both directions of every ``ordering_fields`` entry that is a field of the model."""
+    names = {f.name for f in fields}
+    sorts: list[tuple[str, str]] = []
+    for name in spec.ordering_fields:
+        if name not in names:
+            continue
+        label = humanize_field_label(name)
+        sorts.append((name, f"{label} (A to Z)"))
+        sorts.append((f"-{name}", f"{label} (Z to A)"))
+    return tuple(sorts)
+
+
 def enrich_resource(
     project_root: Path,
     spec: ResourceSpec,
@@ -270,16 +342,14 @@ def enrich_resource(
         info=info,
     )
     warnings.extend(label_warnings)
-    enriched = ResourceSpec(
-        app_name=spec.app_name,
-        model_name=spec.model_name,
-        model_snake=spec.model_snake,
-        model_plural=spec.model_plural,
-        api_collection=spec.api_collection,
-        viewset_name=spec.viewset_name,
+    filters, filter_warnings = build_crud_filters(spec, crud_fields)
+    warnings.extend(filter_warnings)
+    enriched = dataclasses.replace(
+        spec,
         label_field=label,
         fields=crud_fields,
-        skip_reason=spec.skip_reason,
-        owner_field=spec.owner_field,
+        filters=filters,
+        sorts=build_crud_sorts(spec, crud_fields),
+        search=bool(spec.search_fields),
     )
     return enriched, warnings

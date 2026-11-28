@@ -49,7 +49,9 @@ def ensure_lib(frontend_dir: Path) -> tuple[list[Path], list[str]]:
                 f"{dest_dir} is library version {'unknown' if installed is None else installed}; this "
                 f"django-octave ships version {packaged_version()}. It was left "
                 f"unchanged; compare it with the packaged files "
-                f"({LIB_TEMPLATES_ROOT}) and merge what you want."
+                f"({LIB_TEMPLATES_ROOT}) and merge what you want. Version 2 is "
+                f"needed for the filters, search and sort options in the model "
+                f"configs (src/models/*.ts); an older library does not build with them."
             )
         return [], warnings
     dest_dir.mkdir(parents=True, exist_ok=True)

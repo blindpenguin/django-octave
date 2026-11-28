@@ -17,11 +17,13 @@ EXPECTED = {
     "CrudList.vue",
     "CrudForm.vue",
     "CrudDetail.vue",
+    "filters.ts",
+    "messages.ts",
 }
 
 
 def test_every_packaged_file_carries_a_version_header() -> None:
-    assert {p.name for p in packaged_files()} == EXPECTED
+    assert EXPECTED <= {p.name for p in packaged_files()}
     for path in packaged_files():
         assert "django-octave:lib" in path.read_text(encoding="utf-8")[:80], path.name
 
@@ -29,7 +31,7 @@ def test_every_packaged_file_carries_a_version_header() -> None:
 def test_a_fresh_frontend_gets_the_whole_library(tmp_path: Path) -> None:
     written, warnings = ensure_lib(tmp_path)
 
-    assert {p.name for p in written} == EXPECTED
+    assert {p.name for p in written} == {p.name for p in packaged_files()}
     assert all(p.parent == tmp_path / "src" / "lib" for p in written)
     assert warnings == []
 
@@ -65,6 +67,7 @@ def test_an_older_library_is_kept_and_reported(tmp_path: Path) -> None:
     assert (lib / "labels.ts").read_text(encoding="utf-8") == "// django-octave:lib 0\n"
     (warning,) = warnings
     assert "version 0" in warning and str(packaged_version()) in warning
+    assert "filters" in warning  # the model configs need the newer library
 
 
 def test_a_hand_written_library_without_headers_is_kept_and_reported(
@@ -77,3 +80,20 @@ def test_a_hand_written_library_without_headers_is_kept_and_reported(
     written, warnings = ensure_lib(tmp_path)
 
     assert written == [] and "unknown" in warnings[0]
+
+
+def test_the_library_has_the_list_controls(tmp_path: Path) -> None:
+    written, _ = ensure_lib(tmp_path)
+
+    names = {p.name for p in written}
+    assert {
+        "CrudToolbar.vue",
+        "CrudFilterButton.vue",
+        "CrudFilterPanel.vue",
+        "CrudActiveFilters.vue",
+        "CrudSortButton.vue",
+        "CrudSearchInput.vue",
+        "useListQuery.ts",
+        "useCrudList.ts",
+    } <= names
+    assert packaged_version() == 2

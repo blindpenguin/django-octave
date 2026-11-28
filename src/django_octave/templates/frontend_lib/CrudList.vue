@@ -1,45 +1,111 @@
-<!-- django-octave:lib 1 -->
+<!-- django-octave:lib 2 -->
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
+import CrudActiveFilters from './CrudActiveFilters.vue'
+import CrudToolbar from './CrudToolbar.vue'
 import { recordLabel, secondaryText } from './labels'
-import type { CrudConfig } from './types'
-import { type CrudRecord, useCrudResource } from './useCrudResource'
+import { t } from './messages'
+import type { CrudConfig, FilterOption } from './types'
+import { useCrudList } from './useCrudList'
+import { useCrudResource } from './useCrudResource'
+import { useListQuery } from './useListQuery'
 
 const props = defineProps<{ config: CrudConfig }>()
 const emit = defineEmits<{ open: [id: string | number]; create: [] }>()
 
-const { list } = useCrudResource(props.config.collection)
-const rows = ref<CrudRecord[]>([])
-const error = ref('')
-const loading = ref(true)
+const query = useListQuery(props.config)
+const list = useCrudList(props.config.collection, query.apiParams)
+const { options } = useCrudResource(props.config.collection)
 
+// The values of a filter on a related collection are that collection's rows.
+const relationOptions = ref<Record<string, FilterOption[]>>({})
 onMounted(async () => {
-  try {
-    rows.value = await list()
-  } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Failed to load'
-  } finally {
-    loading.value = false
+  for (const filter of props.config.filters) {
+    if (!filter.relation) continue
+    try {
+      const rows = await options(filter.relation)
+      relationOptions.value[filter.key] = rows.map((row) => ({
+        value: String(row.value),
+        label: row.label,
+      }))
+    } catch {
+      relationOptions.value[filter.key] = []
+    }
   }
 })
+
+const definitions = computed(() =>
+  query.definitions(
+    (key) =>
+      props.config.filters.find((filter) => filter.key === key)?.options ??
+      relationOptions.value[key] ??
+      [],
+  ),
+)
+
+const toolbar = ref<InstanceType<typeof CrudToolbar> | null>(null)
+
+function setFilter(key: string, value: string[]) {
+  void query.update({ filters: { [key]: value } })
+}
 </script>
 
 <template>
-  <div>
-    <div class="mb-4 flex items-center justify-between gap-4">
+  <div class="space-y-4 pb-20 lg:pb-0">
+    <div class="flex items-center justify-between gap-2">
       <h1 class="text-2xl font-semibold text-highlighted">{{ config.name }}</h1>
       <slot name="actions">
-        <UButton @click="emit('create')">New</UButton>
+        <UButton icon="i-lucide-plus" class="hidden lg:inline-flex" :label="t('new')" @click="emit('create')" />
+        <UButton
+          icon="i-lucide-plus"
+          size="xl"
+          class="fixed right-4 bottom-4 z-10 rounded-full shadow-lg lg:hidden"
+          :aria-label="t('new')"
+          @click="emit('create')"
+        />
       </slot>
     </div>
-    <UAlert v-if="error" color="error" :title="error" class="mb-4" />
-    <div v-if="loading" class="px-1 py-3 text-muted">Loading…</div>
-    <slot v-else-if="!rows.length" name="empty">
-      <p class="px-1 py-6 text-muted">No {{ config.name }} yet. Use New to create one.</p>
+
+    <slot name="toolbar">
+      <CrudToolbar
+        ref="toolbar"
+        :search="config.search"
+        :q="query.q.value"
+        :filters="definitions"
+        :sorts="config.sorts"
+        :sort="query.sort.value"
+        @update:q="query.update({ q: $event })"
+        @update:filter="setFilter"
+        @update:sort="query.update({ sort: $event })"
+      />
     </slot>
-    <div v-else class="divide-y divide-default overflow-hidden rounded-lg border border-default">
-      <template v-for="row in rows" :key="String(row.id)">
+
+    <slot name="active-filters">
+      <CrudActiveFilters
+        :filters="definitions"
+        @edit="toolbar?.openFilter($event)"
+        @remove="setFilter($event, [])"
+        @clear="query.clear()"
+      />
+    </slot>
+
+    <UAlert v-if="list.error.value" color="error" :title="list.error.value" />
+
+    <div v-if="list.loading.value && !list.items.value.length" class="px-1 py-3 text-muted">
+      {{ t('loading') }}
+    </div>
+    <slot v-else-if="!list.items.value.length && !list.error.value" name="empty">
+      <p class="px-1 py-6 text-muted">
+        {{ query.searching.value ? t('noMatches') : t('empty', { name: config.name }) }}
+      </p>
+    </slot>
+    <div
+      v-else-if="list.items.value.length"
+      class="divide-y divide-default overflow-hidden rounded-lg border border-default transition-opacity"
+      :class="{ 'opacity-60': list.loading.value }"
+    >
+      <template v-for="row in list.items.value" :key="String(row.id)">
         <slot name="row" :row="row" :open="() => emit('open', row.id as string | number)">
           <button
             type="button"
@@ -59,5 +125,21 @@ onMounted(async () => {
         </slot>
       </template>
     </div>
+
+    <slot name="footer" :shown="list.items.value.length" :total="list.total.value">
+      <div v-if="list.items.value.length" class="flex flex-col items-center gap-2">
+        <p class="text-sm text-muted">
+          {{ t('shown', { shown: list.items.value.length, total: list.total.value }) }}
+        </p>
+        <UButton
+          v-if="list.hasMore.value"
+          color="neutral"
+          variant="outline"
+          :loading="list.loadingMore.value"
+          :label="t('loadMore')"
+          @click="list.loadMore()"
+        />
+      </div>
+    </slot>
   </div>
 </template>

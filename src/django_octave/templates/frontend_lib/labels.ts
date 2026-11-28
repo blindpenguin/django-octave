@@ -1,4 +1,4 @@
-// django-octave:lib 1
+// django-octave:lib 2
 import type { CrudConfig, FieldConfig } from './types'
 
 type Row = Record<string, unknown>
