@@ -38,6 +38,7 @@ uv run django-octave new myapi \
 | `--frontend` / `--no-frontend` | Vue + Nuxt UI SPA under `frontend/` |
 | `--register` / `--no-register` | With frontend: signup page + API (prompted if omitted) |
 | `--crud` / `--no-crud` | With frontend: Vue CRUD for all ModelViewSets (prompted if omitted) |
+| `--form-mode page\|modal` | With `--crud`: where create and edit open (default `page`; `modal` = a dialog). See [Forms in a dialog](add-frontend-crud.md#forms-in-a-dialog) |
 | `--locale CODES` | Languages, comma-separated, the first is the fallback (default `en`). The frontend gets a locale file per language and Django gets `LANGUAGES` and the locale middleware. See [Translation](../concepts/i18n.md) |
 | `--celery` / `--no-celery` | Run Celery setup after create (default: **off**) |
 | `--path` | Parent directory (default: `.`) |

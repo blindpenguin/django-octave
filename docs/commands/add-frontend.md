@@ -32,6 +32,7 @@ Interactive runs prompt for frontend (on `new`), then registration and CRUD when
 |--------|--------|
 | `--register` / `--no-register` | Signup page + `POST /api/auth/register/` (required non-interactive) |
 | `--crud` / `--no-crud` | Generate Vue CRUD for all discoverable ModelViewSets (required non-interactive) |
+| `--form-mode page\|modal` | With `--crud`: where create and edit open for every model generated. See [Forms in a dialog](add-frontend-crud.md#forms-in-a-dialog) |
 | `--locale CODES` | Languages, comma-separated, the first is the fallback (default `en`; prompted in a terminal). See [Translation](../concepts/i18n.md) |
 | `--force` | Refresh an existing `frontend/` (also refreshes CRUD pages when `--crud`). Translations in `src/locales/` of the chosen languages are kept |
 | `--path` | Project root (default: `.`) |

@@ -38,6 +38,7 @@ When the viewset uses `OwnerScopedMixin` (see [Per-owner access](../concepts/sec
 |--------|--------|
 | `APP` / `MODEL` | Required (prompted interactively) |
 | `--force` | Overwrite existing `frontend/src/pages/<plural>/` |
+| `--form-mode page\|modal` | Where create and edit open: `page` (default, a page of their own) or `modal` (a dialog). See [Forms in a dialog](#forms-in-a-dialog) |
 | `--fk-label FIELD=ATTR` | Optional; repeatable. Override which related field labels a FK select (e.g. `--fk-label author=email`) |
 | `--path` | Project root (default: `.`) |
 
@@ -62,6 +63,25 @@ FK fields render as a **select** loaded from the related model’s list API (`/a
 4. Else `id`
 
 `users.User` FKs use **`GET /api/users/`** (`id`, `email`, `label=str(user)`). Other FKs without a list route fall back to a **numeric PK** input. Many-to-many editors are **not** generated in v1.
+
+## Forms in a dialog
+
+By default New and Edit open a page of their own. With `--form-mode modal` the form of that model opens in a dialog instead (a bottom sheet below 1024px, like the filter panel):
+
+```bash
+uv run django-octave add-frontend-crud shop Tag --form-mode modal
+uv run django-octave add-frontend --crud --form-mode modal   # every model at once
+```
+
+- **New** (the header button or the floating button) opens the dialog over the list, which keeps its search, filters, sort and loaded pages. **Edit** on the detail page opens the same dialog with the record. After a successful save the dialog closes, "Saved" appears as a toast, and the list or the record refreshes.
+- A rejected form stays open with the messages under the fields. Cancel, Escape and the close button close it; an outside click does not while a save runs.
+- The dialog is the library's `CrudFormModal` around the same `CrudForm` the pages use, so fields, errors, texts and slots are the same. Use it in your own pages: `<CrudFormModal v-model:open="open" :config="config" :id="id" @saved="..." />`.
+- A modal model gets only `ListView.vue` and `DetailView.vue`, no `CreateView.vue` or `EditView.vue`, and no `-create` and `-edit` routes. `formMode: 'modal'` is written into `src/models/<plural>.ts`.
+- **Switching** with `--force` removes (to `modal`) or creates (to `page`) those two pages and their routes, and the command lists what it removed. Other models are not touched.
+- A model config without `formMode` (generated earlier) behaves as `page`. The dialog needs library version 4 (`src/lib/`); an older library is kept and the command warns.
+
+!!! note "Not checked in a browser"
+    The dialog builds and typechecks and its generation is tested, but focus handling, the bottom sheet, the toast and the close rules have not been checked in a browser.
 
 ## The list page
 
