@@ -84,7 +84,7 @@ Verified by generators-only scaffolds: recipe / support-desk (API green), multit
 
 None of these is a vulnerability; each is something users will run into. The list is ordered by how likely that is.
 
-10. **SPA tenant picker** — with `--multitenancy --frontend` the generated SPA never sends `X-Tenant-ID`, so every tenant endpoint it calls (CRUD pages, the user list) answers `403`. Needs a way to list the user's tenants (for example `GET /api/tenants/` from the memberships), a picker in the app layout, the chosen tenant remembered in the client, and the header added in `api/client.ts`. Today this is only documented in `docs/concepts/multitenancy.md` ("Known limitations").  
+10. ~~**SPA tenant picker**~~ — done (`spa-tenant-picker`): `--multitenancy --frontend` now generates `GET /api/tenants/`, a picker in the app layout, a remembered choice and the `X-Tenant-ID` header in `api/client.ts`. Only a browser check of the picker is open.  
 11. ~~**`related_name` in the field syntax**~~ — done (`related-name-option`)  
 12. ~~**Pagination for list endpoints**~~ — done (`frontend-filters`): new projects page every list (25 rows, up to 100 per request) and the SPA list has Load more. Projects generated before keep returning every row until their settings get `DEFAULT_PAGINATION_CLASS` by hand.  
 13. ~~**Blank-line churn when a class is re-inserted**~~ — done (`stable-force-regeneration`). The original description (one extra blank line on every run) did not reproduce. What really happened: `--force` moved the regenerated class to the end of the file, and `add-permission`, `add-task` and `add-test` wrote one blank line above a definition instead of two. Both are fixed; a replaced class now stays where it is.
@@ -116,7 +116,7 @@ None of these is a vulnerability; each is something users will run into. The lis
 
 1. `doctor` / `check` · hardening · Sentry / health  
 2. PyPI Trusted Publishing (the agent setup depends on it) · Generated-project CI · `upgrade-templates`  
-3. SPA tenant picker (item 10) · a browser check of the new frontend (lists, dialogs, translation)  
+3. A browser check of the new frontend (lists, dialogs, translation, tenant picker)  
 
 Approvals: `./scripts/spec-dashboard.sh` → Spec Workflow dashboard.
 

@@ -105,7 +105,7 @@ The repository of `django-octave` itself runs `uv audit` weekly and whenever its
 
 ## Multitenancy
 
-With `--multitenancy`, `GET /api/users/` (the user list behind FK dropdowns) lists only members of the current tenant and needs the `X-Tenant-ID` header like every other tenant endpoint. See [Multitenancy](multitenancy.md).
+With `--multitenancy`, `GET /api/users/` (the user list behind FK dropdowns) lists only members of the current tenant and needs the `X-Tenant-ID` header like every other tenant endpoint. With `--multitenancy --frontend`, `GET /api/tenants/` lists only the caller's own tenants and needs no header; the SPA's `X-Tenant-ID` header only selects a tenant and the server still checks the membership on every request. The remembered tenant id in `localStorage` is not a secret. See [Multitenancy](multitenancy.md#the-tenant-picker-in-the-spa).
 
 ## The generated SPA
 

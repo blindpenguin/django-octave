@@ -40,7 +40,7 @@ Interactive runs prompt for frontend (on `new`), then registration and CRUD when
 ## Security notes
 
 - Login, token refresh and registration are rate limited (default 10/min per client). `.env.example` gets `DJANGO_NUM_PROXIES=1`, because the SPA's nginx is a reverse proxy; see [Security](../concepts/security.md#rate-limits).
-- `GET /api/users/` is tenant-scoped in multitenancy projects (see [Multitenancy](../concepts/multitenancy.md#the-user-list)).
+- `GET /api/users/` is tenant-scoped in multitenancy projects (see [Multitenancy](../concepts/multitenancy.md#the-user-list)). With multitenancy the SPA also gets a tenant picker and sends `X-Tenant-ID` ([details](../concepts/multitenancy.md#the-tenant-picker-in-the-spa)).
 - The SPA title comes from the README's first `# ` heading when it is a valid project name, otherwise from the project slug; see [Security](../concepts/security.md#project-names).
 - Registration also rejects passwords that are too similar to the email.
 - Tokens live in `localStorage`; the SPA's nginx sends basic security headers. Details in [Security](../concepts/security.md#the-generated-spa).
@@ -48,8 +48,8 @@ Interactive runs prompt for frontend (on `new`), then registration and CRUD when
 ## What it writes
 
 - `frontend/` — Vite + Vue + Nuxt UI shell (login, authenticated home; optional register)
-- `apps/users/auth_api.py` — email JWT obtain + register view
-- `config/urls.py` — email token view, the `api/users/` route, optional register route (see below)
+- `apps/users/auth_api.py` — email JWT obtain + register view (with multitenancy also `GET /api/tenants/`)
+- `config/urls.py` — email token view, the `api/users/` route, optional register route, and with multitenancy the `api/tenants/` route (see below)
 - `.env.example` — CORS origins for Vite (`5173`) and prod SPA (`8080`)
 - If Compose exists: `frontend` service in `docker-compose.yml` (Vite) and `docker-compose.prod.yml` (nginx)
 - With `--crud`: pages under `frontend/src/pages/<plural>/` plus router/nav wiring (see [add-frontend-crud](add-frontend-crud.md))
