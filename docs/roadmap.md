@@ -53,6 +53,7 @@ Verified by generators-only scaffolds: recipe / support-desk (API green), multit
 | App shell upgrade | AuthLayout + Nuxt UI Dashboard AppLayout (sidebar/drawer, user menu, nested router, content-only pages) | `vue-app-shell` |
 | Responsive CRUD lists | Gmail-style vertical list rows instead of tables on generated list pages | `responsive-crud-list` |
 | List search, filters, sort, paging | Presstotask-style list toolbar, filter panel and badges driven by the viewset; page-number pagination; `in` filter on foreign keys | `frontend-filters` |
+| Translation from day one | `--locale en,de`: `vue-i18n`, locale files for every text and every model/field label, language switcher, Nuxt UI texts, `Accept-Language` to the API, `.po` export/import script | `frontend-i18n` |
 | Start script | Generated `scripts/dev.py`: first-run setup plus API and frontend in one command | `dev-start` |
 | Shared frontend library | `src/lib/` (list, form, detail components) plus a per-model config; thin editable pages; consistent input sizing | `frontend-shared-lib` |
 
@@ -97,7 +98,7 @@ None of these is a vulnerability; each is something users will run into. The lis
 16. **Frontend foundation and conveniences** (from a first real use, 2026-11-28) — the generated CRUD pages are copies per model, so each wish below needs the same change in several templates. The groundwork is one shared library. Decided: *config-driven* (a shared `src/lib/` plus a per-model config), but every page stays a plain, editable file with slots to override one field or column; translation locale files are chosen at generation (`--locale en,de`); model and field labels come from the locale files, not from the API. Specs, in order:
     - `frontend-shared-lib` — shared list, form and detail components, per-model config, consistent input sizing (**done**, apart from a browser check of the rendering, which is still open);
     - `frontend-filters` — **done**: search, Filter popover/sheet, Sort, badges, URL state, Load more, bounded pagination (see [add-frontend-crud](commands/add-frontend-crud.md#the-list-page)); the browser layout has not been checked by eye;
-    - `frontend-i18n` — `vue-i18n` from day one, locale files per model and field, language switcher, `--locale`;
+    - `frontend-i18n` — **done**: `--locale`, `vue-i18n`, locale files per model and field, language switcher, `.po` export and import (see [Translation](concepts/i18n.md)); the visible result in a browser has not been checked by eye;
     - `frontend-modal-forms` — create/edit in a dialog per model (`--form-mode page|modal`), using the same form component as the pages;
     - `dev-start` — **done**: generated `scripts/dev.py` (see [Starting the project](concepts/dev-start.md)); not yet added to projects generated earlier without a frontend.  
 17. **Agent guidance gaps found while testing with local models** — done: the generated instructions and the skill now say to run Python through `uv run`. Open: an `opencode` target for `agent-install` (see item 15), and an `agent-install` check or warning when the server command is not on `PATH`.  

@@ -43,6 +43,8 @@ When the viewset uses `OwnerScopedMixin` (see [Per-owner access](../concepts/sec
 
 ## What it writes
 
+- the model's texts (name, plural, field labels) merged into every `frontend/src/locales/<code>.json`: existing values are kept, `--force` rewrites that model's entry only. A frontend without `src/i18n.ts` (made before translation support) is refused; refresh it with `add-frontend --force` first
+
 - `frontend/src/models/<plural>.ts` — the model's configuration: fields, kinds, labels, FK relations and list columns
 - `frontend/src/pages/<plural>/` — `ListView` (responsive inbox-style rows → detail), `DetailView`, `CreateView`, `EditView`: short files that pass the configuration to the shared components
 - `frontend/src/lib/` — the shared library (once per project, see below)
