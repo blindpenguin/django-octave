@@ -16,6 +16,9 @@ Every tool that writes files **previews by default**: it returns the files it wo
 
 ## The MCP server
 
+!!! warning "Not on PyPI yet"
+    The default command below installs `django-octave[mcp]` from PyPI, where the package is not published yet (checked 2026-11-28), so it cannot start for anyone else. Until it is, pass your own command with `agent-install --server-command`, for example `uvx --from /path/to/django-octave[mcp] django-octave-mcp` for a local checkout.
+
 ```bash
 uvx --from 'django-octave[mcp]' django-octave-mcp --root .
 ```
