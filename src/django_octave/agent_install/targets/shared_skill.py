@@ -49,6 +49,9 @@ def instructions(skill_path: str | None = None) -> str:
         "- Preview before you write: the tools preview by default (`dry_run`), and the "
         "command line has `--dry-run`. Read the preview, then write.",
         "- Do not pass `force=true` or `--force` unless you mean to replace what exists.",
+        "- Run Python through uv (`uv run python manage.py check`, `uv run pytest`, "
+        "`uv add <package>`), never the bare `python`, `pip` or `pytest`: the system "
+        "Python does not have this project's packages.",
         "- `.octave.toml` records how the project was generated; commit it.",
     ]
     if skill_path:
