@@ -1,0 +1,313 @@
+"""The generated ``scripts/dev.py``: its plan, its generation and its portability."""
+
+from __future__ import annotations
+
+import ast
+import importlib.util
+import sys
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+from typer.testing import CliRunner
+
+from django_octave.cli import app
+from django_octave.project.dev_script import DEV_SCRIPT_TEMPLATE, write_dev_script
+
+runner = CliRunner()
+
+
+def _load() -> ModuleType:
+    spec = importlib.util.spec_from_file_location(
+        "octave_dev_script", DEV_SCRIPT_TEMPLATE
+    )
+    module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+    sys.modules[spec.name] = module  # type: ignore[union-attr]
+    spec.loader.exec_module(module)  # type: ignore[union-attr]
+    return module
+
+
+dev = _load()
+
+
+def _project(
+    tmp_path: Path,
+    *,
+    frontend: bool = False,
+    env: bool = True,
+    node_modules: bool = False,
+    celery: bool = False,
+    tenancy: bool = False,
+) -> Path:
+    root = tmp_path / "proj"
+    root.mkdir()
+    (root / ".env.example").write_text(
+        "CORS_ALLOWED_ORIGINS=http://localhost:3000\n", encoding="utf-8"
+    )
+    if env:
+        (root / ".env").write_text("DJANGO_SECRET_KEY=hunter2\n", encoding="utf-8")
+    (root / ".octave.toml").write_text(
+        f"[project]\nmultitenancy = {str(tenancy).lower()}\n"
+        f"[features]\ncelery = {str(celery).lower()}\n",
+        encoding="utf-8",
+    )
+    if frontend:
+        (root / "frontend").mkdir()
+        (root / "frontend" / "package.json").write_text("{}", encoding="utf-8")
+        (root / "frontend" / "pnpm-lock.yaml").write_text("", encoding="utf-8")
+        if node_modules:
+            (root / "frontend" / "node_modules").mkdir()
+    return root
+
+
+def _plan(root: Path, *argv: str, tools: tuple[str, ...] = ("pnpm", "node"), free=True):
+    return dev.plan(
+        root,
+        dev.parse_args(list(argv)),
+        which=lambda name: f"/bin/{name}" if name in tools else None,
+        port_free=lambda _port: free,
+        python="python",
+    )
+
+
+def _labels(plan) -> list[str]:
+    return [s.label for s in plan.servers]
+
+
+# --- what is started -------------------------------------------------------------
+
+
+def test_a_project_without_a_frontend_starts_only_the_api(tmp_path: Path) -> None:
+    plan = _plan(_project(tmp_path))
+
+    assert _labels(plan) == ["api"]
+    assert plan.problems == []
+
+
+def test_a_project_with_a_frontend_starts_both(tmp_path: Path) -> None:
+    plan = _plan(_project(tmp_path, frontend=True, node_modules=True))
+
+    assert _labels(plan) == ["api", "web"]
+
+
+@pytest.mark.parametrize(
+    ("flag", "expected"),
+    [("--backend-only", ["api"]), ("--frontend-only", ["web"])],
+)
+def test_one_side_can_be_started_alone(
+    tmp_path: Path, flag: str, expected: list[str]
+) -> None:
+    plan = _plan(_project(tmp_path, frontend=True, node_modules=True), flag)
+
+    assert _labels(plan) == expected
+
+
+def test_frontend_only_without_a_frontend_is_an_error(tmp_path: Path) -> None:
+    plan = _plan(_project(tmp_path), "--frontend-only")
+
+    assert any("no frontend" in p for p in plan.problems)
+
+
+# --- setup -----------------------------------------------------------------------
+
+
+def test_a_missing_env_file_is_copied_from_the_example(tmp_path: Path) -> None:
+    root = _project(tmp_path, env=False)
+
+    plan = _plan(root)
+
+    copy = plan.steps[0].copy
+    assert copy == (root / ".env.example", root / ".env")
+    assert any(".env" in note for note in plan.notes)
+
+
+def test_an_existing_env_file_is_left_alone(tmp_path: Path) -> None:
+    plan = _plan(_project(tmp_path))
+
+    assert [s.name for s in plan.steps] == ["apply migrations"]
+
+
+def test_missing_frontend_packages_are_installed_first(tmp_path: Path) -> None:
+    root = _project(tmp_path, frontend=True)
+
+    plan = _plan(root)
+
+    install = plan.steps[-1]
+    assert install.argv == ["pnpm", "install"] and install.cwd == root / "frontend"
+
+
+def test_no_setup_skips_every_setup_step(tmp_path: Path) -> None:
+    plan = _plan(_project(tmp_path, frontend=True, env=False), "--no-setup")
+
+    assert plan.steps == []
+    assert _labels(plan) == ["api", "web"]
+
+
+def test_setup_never_creates_a_superuser_or_migrations(tmp_path: Path) -> None:
+    plan = _plan(_project(tmp_path, frontend=True, env=False))
+
+    argvs = [" ".join(s.argv) for s in plan.steps if s.argv]
+    assert all("createsuperuser" not in a and "makemigrations" not in a for a in argvs)
+
+
+# --- missing tools, ports --------------------------------------------------------
+
+
+def test_a_missing_pnpm_falls_back_to_the_api_with_a_note(tmp_path: Path) -> None:
+    plan = _plan(_project(tmp_path, frontend=True), tools=("node",))
+
+    assert _labels(plan) == ["api"]
+    assert any("pnpm" in n for n in plan.notes) and plan.problems == []
+
+
+def test_a_missing_pnpm_is_an_error_when_the_frontend_is_required(
+    tmp_path: Path,
+) -> None:
+    plan = _plan(
+        _project(tmp_path, frontend=True), "--require-frontend", tools=("node",)
+    )
+
+    assert any("pnpm" in p for p in plan.problems)
+
+
+def test_a_port_in_use_is_an_error_that_names_it(tmp_path: Path) -> None:
+    plan = _plan(_project(tmp_path), free=False)
+
+    assert any("8000" in p for p in plan.problems)
+
+
+def test_equal_ports_are_refused(tmp_path: Path) -> None:
+    root = _project(tmp_path, frontend=True, node_modules=True)
+
+    plan = _plan(root, "--port", "5173")
+
+    assert any("must differ" in p for p in plan.problems)
+
+
+# --- ports reach the other side --------------------------------------------------
+
+
+def test_a_custom_frontend_port_is_added_to_the_cors_origins(tmp_path: Path) -> None:
+    root = _project(tmp_path, frontend=True, node_modules=True, env=False)
+
+    api = _plan(root, "--frontend-port", "5180").servers[0]
+
+    origins = api.env["CORS_ALLOWED_ORIGINS"].split(",")
+    assert "http://localhost:3000" in origins  # what the project already allowed
+    assert "http://localhost:5180" in origins and "http://127.0.0.1:5180" in origins
+
+
+def test_the_default_ports_change_no_environment(tmp_path: Path) -> None:
+    root = _project(tmp_path, frontend=True, node_modules=True)
+
+    api, web = _plan(root).servers
+
+    assert "CORS_ALLOWED_ORIGINS" not in api.env
+    assert "VITE_API_BASE_URL" not in web.env
+
+
+def test_a_custom_api_port_is_passed_to_the_frontend(tmp_path: Path) -> None:
+    root = _project(tmp_path, frontend=True, node_modules=True)
+
+    api, web = _plan(root, "--port", "8100").servers
+
+    assert api.argv[-1] == "127.0.0.1:8100"
+    assert web.env["VITE_API_BASE_URL"] == "http://localhost:8100"
+
+
+# --- notes and safety ------------------------------------------------------------
+
+
+def test_celery_and_tenancy_produce_notes(tmp_path: Path) -> None:
+    plan = _plan(_project(tmp_path, celery=True, tenancy=True))
+
+    assert any("Celery" in n for n in plan.notes)
+    assert any("X-Tenant-ID" in n for n in plan.notes)
+
+
+def test_no_note_or_step_prints_a_secret(tmp_path: Path) -> None:
+    plan = _plan(_project(tmp_path, env=False, frontend=True))
+
+    text = repr(plan)
+    assert "hunter2" not in text
+
+
+def test_the_script_parses_with_the_grammar_of_older_pythons() -> None:
+    # A project can pin an older Python than the one that formats this template
+    # (Python 3.14 allows `except A, B:`; earlier versions reject it).
+    ast.parse(DEV_SCRIPT_TEMPLATE.read_text(encoding="utf-8"), feature_version=(3, 12))
+
+
+def test_the_script_is_valid_python_and_uses_only_the_standard_library() -> None:
+    tree = ast.parse(DEV_SCRIPT_TEMPLATE.read_text(encoding="utf-8"))
+
+    modules = {
+        alias.name.split(".")[0]
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Import)
+        for alias in node.names
+    } | {
+        node.module.split(".")[0]
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom) and node.module
+    }
+    assert modules <= set(sys.stdlib_module_names), modules - set(
+        sys.stdlib_module_names
+    )
+
+
+def test_the_script_never_uses_a_shell() -> None:
+    text = DEV_SCRIPT_TEMPLATE.read_text(encoding="utf-8")
+
+    assert "shell=True" not in text and "os.system" not in text
+
+
+# --- generation ------------------------------------------------------------------
+
+
+def _new(tmp_path: Path, *extra: str) -> Path:
+    args = ["new", "proj", "-d", "sqlite", "--no-docker", "--no-multitenancy"]
+    result = runner.invoke(app, [*args, *extra, "--path", str(tmp_path)])
+    assert result.exit_code == 0, result.output
+    return tmp_path / "proj"
+
+
+@pytest.mark.parametrize(
+    "extra", [["--no-frontend"], ["--frontend", "--no-register", "--no-crud"]]
+)
+def test_new_writes_the_script_and_the_readme_names_it(
+    tmp_path: Path, extra: list[str]
+) -> None:
+    root = _new(tmp_path, *extra)
+
+    assert (root / "scripts" / "dev.py").read_text(
+        encoding="utf-8"
+    ) == DEV_SCRIPT_TEMPLATE.read_text(encoding="utf-8")
+    assert "uv run python scripts/dev.py" in (root / "README.md").read_text(
+        encoding="utf-8"
+    )
+
+
+def test_add_frontend_writes_a_missing_script_and_keeps_an_existing_one(
+    tmp_path: Path,
+) -> None:
+    root = _new(tmp_path, "--no-frontend")
+    script = root / "scripts" / "dev.py"
+    script.unlink()
+
+    runner.invoke(
+        app, ["add-frontend", "--no-register", "--no-crud", "--path", str(root)]
+    )
+    assert script.is_file()
+
+    script.write_text("# mine\n", encoding="utf-8")
+    runner.invoke(
+        app,
+        ["add-frontend", "--no-register", "--no-crud", "--force", "--path", str(root)],
+    )
+    assert script.read_text(encoding="utf-8") == "# mine\n"
+
+
+def test_write_dev_script_reports_nothing_when_the_file_exists(tmp_path: Path) -> None:
+    assert write_dev_script(tmp_path) == [tmp_path / "scripts" / "dev.py"]
+    assert write_dev_script(tmp_path) == []

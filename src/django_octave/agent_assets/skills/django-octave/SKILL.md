@@ -20,7 +20,7 @@ django-octave is an opinionated generator for Django REST API projects: Django, 
 3. **Write.** Repeat with `dry_run=false` (CLI: without `--dry-run`).
 4. **Follow up.** The result lists `next_steps` (CLI: the printed "Next steps"). They are commands for you or the user to run, such as `makemigrations` and `migrate`, then the project's tests with `uv run pytest`. The generators never run them.
 
-A generated project is a uv project. Run its Python through uv (`uv run python manage.py check`, `uv run pytest`, `uv add <package>`), never the bare `python`, `pip` or `pytest`: the system Python does not have the project's packages.
+A generated project is a uv project. Run its Python through uv (`uv run python manage.py check`, `uv run pytest`, `uv add <package>`), never the bare `python`, `pip` or `pytest`: the system Python does not have the project's packages. To start the project, run `uv run python scripts/dev.py`: it does the missing setup (`.env`, migrations, frontend packages) and starts the API and, if there is one, the frontend.
 
 ## Commands
 

@@ -22,6 +22,17 @@ uv run python manage.py migrate
 uv run python manage.py createsuperuser
 ```
 
+Or let one command do the setup that is missing and start everything (the API, and the
+frontend when the project has one):
+
+```bash
+uv run python scripts/dev.py
+```
+
+It copies `.env.example` to `.env`, applies migrations and installs the frontend packages
+when they are missing. It does not create a superuser or a worker process. `--help` lists
+the options (`--backend-only`, `--frontend-only`, `--port`, `--no-setup`, ...).
+
 {% if use_docker %}
 ### Local (uv)
 

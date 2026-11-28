@@ -52,6 +52,9 @@ def instructions(skill_path: str | None = None) -> str:
         "- Run Python through uv (`uv run python manage.py check`, `uv run pytest`, "
         "`uv add <package>`), never the bare `python`, `pip` or `pytest`: the system "
         "Python does not have this project's packages.",
+        "- Start the project with `uv run python scripts/dev.py` (the API and, if there "
+        "is one, the frontend). It applies existing migrations; it does not generate "
+        "migrations or create a superuser.",
         "- `.octave.toml` records how the project was generated; commit it.",
     ]
     if skill_path:

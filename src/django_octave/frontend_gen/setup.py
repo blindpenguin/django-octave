@@ -17,6 +17,7 @@ from django_octave.frontend_gen.detect import (
     project_slug,
 )
 from django_octave.frontend_gen.django_patch import patch_django_for_frontend
+from django_octave.project.dev_script import write_dev_script
 from django_octave.project.marker import update_features
 from django_octave.safe_names import RULE, is_safe_project_name, is_safe_slug
 
@@ -171,6 +172,8 @@ def setup_frontend(
     written.append(frontend_dir)
     # The shared CRUD library (src/lib) belongs to every frontend, with or without pages.
     ensure_lib(frontend_dir)
+    # A project that gains a frontend later has no start script yet (new writes one).
+    written.extend(write_dev_script(root))
 
     patched = patch_django_for_frontend(
         root,
