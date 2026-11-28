@@ -61,9 +61,24 @@ FK fields render as a **select** loaded from the related model’s list API (`/a
 
 `users.User` FKs use **`GET /api/users/`** (`id`, `email`, `label=str(user)`). Other FKs without a list route fall back to a **numeric PK** input. Many-to-many editors are **not** generated in v1.
 
+## The list page
+
+The list page has the layout of a typical inbox: the title with a New button (a floating button on phones), then one toolbar row with **search**, **Filter** and **Sort**, the active filters as badges, the list, and "x of y shown" with **Load more**.
+
+- **Where the controls come from.** The viewset. `filterset_fields` gives the filters, `search_fields` the search box and `ordering_fields` the sort options (both directions each). A control is left out when the viewset has nothing for it. The generated list is written into `frontend/src/models/<plural>.ts` (`filters`, `search`, `sorts`); edit that file to add, remove or relabel a control.
+- **Filter kinds.** A foreign key offers the related rows (several values at once when the viewset allows the `in` lookup, which generated viewsets do), a boolean offers Yes and No. Text is covered by search; a number field gets no filter, and the command says so.
+- **Filter panel.** A popover on wide screens, a bottom sheet on phones. Pick a filter, then its values; more than 8 values get a search field, and at most 10 are listed at a time.
+- **State in the URL.** Search, filters and sort are kept in the query string (`?category=1,2&active=true&sort=-title`), so a reload, a shared link or the back button keep them. Invalid values are ignored.
+- **Paging.** New projects page every list (25 rows by default, up to 100 with `?page_size=`). **Load more** appends the next page.
+- **Texts.** All control texts are in `frontend/src/lib/messages.ts`.
+
+### Projects generated earlier
+
+Nothing is changed in an existing project's settings. Without pagination the list shows its rows as one page and no Load more. Foreign-key filters take one value until the viewset has `filterset_fields = {"category": ["exact", "in"]}`. The library (`src/lib`, version 2) is written once; for an older library the command warns that the new model configs need it, and you merge it by hand.
+
 ## The shared library
 
-`frontend/src/lib/` holds the parts every model uses: `CrudList`, `CrudForm`, `CrudDetail`, `useCrudResource` (the API calls), `labels` (row titles) and the `CrudConfig` types. `add-frontend` writes it, and `add-frontend-crud` writes it when it is missing, so a project from an older version gets it on the next run.
+`frontend/src/lib/` holds the parts every model uses: `CrudList` (with the toolbar, filter panel, badges and sort button), `CrudForm`, `CrudDetail`, `useCrudResource` (the API calls), `useListQuery` and `useCrudList` (URL state and paging), `filters` and `labels` (pure helpers), `messages` (texts) and the `CrudConfig` types. `add-frontend` writes it, and `add-frontend-crud` writes it when it is missing, so a project from an older version gets it on the next run.
 
 It is written **once and never overwritten**. Edit it freely; the files start with `django-octave:lib <n>`, and when a newer django-octave ships a higher number the command prints a warning and leaves your files alone. Compare and merge by hand.
 
@@ -85,7 +100,7 @@ Every page is a plain Vue file in your project. Three levels, from smallest to l
   </CrudForm>
   ```
 
-- **One column or row.** `CrudList` has `primary`, `secondary` and `row` slots, each receiving the row; `actions` and `empty` replace the header button and the empty message.
+- **One column or row.** `CrudList` has `primary`, `secondary` and `row` slots, each receiving the row; `actions`, `empty`, `toolbar`, `active-filters` and `footer` replace the header button, the empty message, the toolbar, the badges and the "x of y shown" footer.
 - **A whole page.** Replace the file with your own. The router and the other pages keep working, because a page depends only on the component props and events (`config`, `id`; `saved`, `cancel`, `open`, `create`, `edit`, `deleted`). The route names stay `<plural>-list`, `-detail`, `-create` and `-edit`.
 
 `--force` rewrites the model's configuration and its four pages, so keep your edits in a copy or in version control before using it. The library is never part of `--force`.

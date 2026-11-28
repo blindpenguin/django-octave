@@ -18,7 +18,7 @@ uv run django-octave add-viewset blog Post \
 | Option | Notes |
 |--------|--------|
 | `--permission` | `IsAuthenticated` (default), `AllowAny`, `IsAdminUser`, or a local permission class |
-| `--filter` / `--search` / `--ordering` | Comma-separated field lists |
+| `--filter` / `--search` / `--ordering` | Comma-separated field lists. A filtered foreign key also allows the `in` lookup (`?category__in=1,2`), so `filterset_fields` becomes `{"category": ["exact", "in"], ...}`. The [list page](add-frontend-crud.md#the-list-page) of the frontend uses these lists. |
 | `--tag` | Spectacular tag (default: snake_case model) |
 | `--force` | Replace an existing viewset |
 
