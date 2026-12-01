@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
+from jinja2 import Environment
 
 from django_octave.rendering.context import ProjectContext
+from django_octave.rendering.environment import make_environment
 
 TEMPLATES_ROOT = Path(__file__).resolve().parent.parent / "templates" / "project"
 
@@ -15,14 +16,7 @@ def create_environment() -> Environment:
     if not TEMPLATES_ROOT.is_dir():
         msg = f"Template directory missing: {TEMPLATES_ROOT}"
         raise FileNotFoundError(msg)
-    return Environment(
-        loader=FileSystemLoader(TEMPLATES_ROOT),
-        undefined=StrictUndefined,
-        autoescape=select_autoescape(enabled_extensions=()),
-        keep_trailing_newline=True,
-        trim_blocks=True,
-        lstrip_blocks=True,
-    )
+    return make_environment(TEMPLATES_ROOT)
 
 
 def context_as_dict(ctx: ProjectContext) -> dict[str, object]:

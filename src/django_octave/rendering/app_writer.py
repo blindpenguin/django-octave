@@ -6,10 +6,9 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
-
 from django_octave.errors import OctaveError
 from django_octave.rendering.app_context import AppContext
+from django_octave.rendering.environment import make_environment
 from django_octave.tenancy import ensure_tenancy_module
 
 APP_TEMPLATES_ROOT = Path(__file__).resolve().parent.parent / "templates" / "app"
@@ -40,14 +39,7 @@ def render_app(ctx: AppContext) -> Path:
         msg = f"App template directory missing: {APP_TEMPLATES_ROOT}"
         raise FileNotFoundError(msg)
 
-    env = Environment(
-        loader=FileSystemLoader(APP_TEMPLATES_ROOT),
-        undefined=StrictUndefined,
-        autoescape=select_autoescape(enabled_extensions=()),
-        keep_trailing_newline=True,
-        trim_blocks=True,
-        lstrip_blocks=True,
-    )
+    env = make_environment(APP_TEMPLATES_ROOT)
     mapping = ctx.as_template_dict()
 
     with tempfile.TemporaryDirectory(prefix="django-octave-app-") as tmp:
