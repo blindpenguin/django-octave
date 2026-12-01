@@ -112,7 +112,7 @@ None of these is a vulnerability; each is something users will run into. The lis
     - whether it also writes the VS Code files for AI assistants that `agent-install` already knows (Copilot and the MCP entry in `.vscode/`), and whether it starts `scripts/dev.py` from a task;
     - scope and upkeep: a separate repository or `editors/vscode/` in this one, the publishing route and account for the extension marketplace, and who maintains it. None of these has been checked.  
 
-19. **One Jinja environment for generated text** — small follow-up to `test-gen-templates`: `rendering/engine.py`, `rendering/app_writer.py` and `rendering/text.py` each construct the same environment (`StrictUndefined`, `trim_blocks`, `lstrip_blocks`, `keep_trailing_newline`). One shared factory would remove the copies.  
+19. ~~**One Jinja environment for generated text**~~ — done (`shared-jinja-environment`): the six hand-built Jinja environments (`rendering/engine.py`, `app_writer.py`, `text.py` and three in `frontend_gen/`) now come from `make_environment` in `rendering/environment.py`; a test fails if any other module calls `Environment(`. Generated files are byte-identical.  
 
 ## Suggested priority
 
