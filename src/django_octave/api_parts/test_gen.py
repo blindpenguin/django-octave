@@ -118,44 +118,23 @@ def build_model_factory_source(
     model_name: str,
     info: ModelFieldInfo,
 ) -> str:
-    lines: list[str] = []
-    needs_user = False
+    field_lines: list[str] = []
     for name, ftype in info.fields.items():
         line = _field_factory_line(name, ftype, app_name=app_name, info=info)
-        if line and "UserFactory" in line and "SubFactory(UserFactory)" in line:
-            needs_user = True
         if line:
-            lines.append(line)
-
-    imports = [
-        '"""Factories for ' + f"{app_name}.{model_name}" + '."""',
-        "",
-        "from __future__ import annotations",
-        "",
-        "import factory",
-        "",
-        f"from apps.{app_name}.models import {model_name}",
-    ]
-    if needs_user:
-        imports.append("from tests.factories.user import UserFactory")
-    imports.append("")
-    imports.append("")
-    body = [
-        f"class {factory_class_name(model_name)}(factory.django.DjangoModelFactory):",
-        "    class Meta:",
-        f"        model = {model_name}",
-        "",
-    ]
+            field_lines.append(line)
     if info.has_tenant_aware:
-        lines.insert(
+        field_lines.insert(
             0, '    tenant = factory.SubFactory("tests.factories.tenant.TenantFactory")'
         )
-    if lines:
-        body.extend(lines)
-    else:
-        body.append("    pass")
-    body.append("")
-    return "\n".join(imports + body)
+    return render_text(
+        "model_factory.py.j2",
+        app_name=app_name,
+        model_name=model_name,
+        factory_name=factory_class_name(model_name),
+        needs_user=any("SubFactory(UserFactory)" in line for line in field_lines),
+        field_lines=field_lines,
+    )
 
 
 def build_tenant_factory_source() -> str:
