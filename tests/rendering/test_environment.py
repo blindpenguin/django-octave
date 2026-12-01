@@ -62,9 +62,6 @@ def _modules_that_build_an_environment() -> set[str]:
     return found
 
 
-@pytest.mark.xfail(
-    strict=True, reason="the callers move to make_environment in later tasks"
-)
 def test_only_the_factory_builds_an_environment() -> None:
     assert _modules_that_build_an_environment() == {
         FACTORY_MODULE.relative_to(PACKAGE).as_posix()

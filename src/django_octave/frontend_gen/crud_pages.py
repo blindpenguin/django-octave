@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
+from jinja2 import Environment
 
 from django_octave.frontend_gen.crud_types import CrudField, ResourceSpec
 from django_octave.frontend_gen.locales import merge_model
 from django_octave.naming import humanize_field_label
+from django_octave.rendering.environment import make_environment
 
 CRUD_TEMPLATES_ROOT = (
     Path(__file__).resolve().parent.parent / "templates" / "frontend_crud"
@@ -77,14 +78,7 @@ def _template_context(spec: ResourceSpec) -> dict[str, object]:
 def create_crud_environment() -> Environment:
     if not CRUD_TEMPLATES_ROOT.is_dir():
         raise FileNotFoundError(f"CRUD templates missing: {CRUD_TEMPLATES_ROOT}")
-    return Environment(
-        loader=FileSystemLoader(CRUD_TEMPLATES_ROOT),
-        undefined=StrictUndefined,
-        autoescape=select_autoescape(enabled_extensions=()),
-        keep_trailing_newline=True,
-        trim_blocks=True,
-        lstrip_blocks=True,
-    )
+    return make_environment(CRUD_TEMPLATES_ROOT)
 
 
 def render_crud_pages(

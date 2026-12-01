@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import libcst as cst
-from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from django_octave.errors import OctaveError
 from django_octave.project.cst_edit import (
@@ -29,6 +28,7 @@ from django_octave.project.cst_edit import (
     with_view,
 )
 from django_octave.project.detect import detect_project
+from django_octave.rendering.environment import make_environment
 from django_octave.tenancy import ensure_tenancy_module
 
 AUTH_API_TEMPLATES = (
@@ -176,13 +176,7 @@ def patch_env_proxies(env_path: Path) -> None:
 
 def render_auth_api(*, use_multitenancy: bool) -> str:
     """Render ``apps/users/auth_api.py`` (tenant-scoped user list when multitenant)."""
-    env = Environment(
-        loader=FileSystemLoader(AUTH_API_TEMPLATES),
-        undefined=StrictUndefined,
-        keep_trailing_newline=True,
-        trim_blocks=True,
-        lstrip_blocks=True,
-    )
+    env = make_environment(AUTH_API_TEMPLATES)
     return env.get_template("auth_api.py.j2").render(use_multitenancy=use_multitenancy)
 
 

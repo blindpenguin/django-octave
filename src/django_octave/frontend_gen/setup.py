@@ -7,7 +7,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
+from jinja2 import Environment
 
 from django_octave.errors import OctaveError
 from django_octave.frontend_gen.compose import inject_project_compose
@@ -27,6 +27,7 @@ from django_octave.languages import parse_locales
 from django_octave.project.detect import detect_project
 from django_octave.project.dev_script import write_dev_script
 from django_octave.project.marker import update_features
+from django_octave.rendering.environment import make_environment
 from django_octave.safe_names import RULE, is_safe_project_name, is_safe_slug
 
 FRONTEND_TEMPLATES_ROOT = (
@@ -75,14 +76,7 @@ def create_frontend_environment() -> Environment:
     if not FRONTEND_TEMPLATES_ROOT.is_dir():
         msg = f"Frontend template directory missing: {FRONTEND_TEMPLATES_ROOT}"
         raise FileNotFoundError(msg)
-    return Environment(
-        loader=FileSystemLoader(FRONTEND_TEMPLATES_ROOT),
-        undefined=StrictUndefined,
-        autoescape=select_autoescape(enabled_extensions=()),
-        keep_trailing_newline=True,
-        trim_blocks=True,
-        lstrip_blocks=True,
-    )
+    return make_environment(FRONTEND_TEMPLATES_ROOT)
 
 
 def render_frontend(
