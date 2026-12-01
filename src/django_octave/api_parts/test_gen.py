@@ -176,7 +176,7 @@ def _owner_factory_kw(info: ModelFieldInfo) -> str:
     return ""
 
 
-def _build_api_test_source(
+def build_api_test_source(
     *,
     app_name: str,
     model_name: str,
@@ -192,233 +192,53 @@ def _build_api_test_source(
     """
     if owner_field:
         owner_kw = f"{owner_field}=user"
-    snake = pascal_to_snake(model_name)
-    stem = factory_module_stem(app_name, model_name)
     factory_name = factory_class_name(model_name)
     kwargs = ", ".join(
         k for k in ("tenant=tenant" if tenant_aware else "", owner_kw) if k
     )
-    factory_call = f"{factory_name}({kwargs})"
-    if anonymous_list_ok:
-        list_anon = f'''@pytest.mark.django_db
-def test_list_anonymous_ok(api_client) -> None:
-    {factory_name}()
-    url = reverse("{snake}-list")
-    response = api_client.get(url)
-    assert response.status_code == status.HTTP_200_OK
-'''
-    else:
-        list_anon = f'''@pytest.mark.django_db
-def test_list_requires_auth(api_client) -> None:
-    url = reverse("{snake}-list")
-    response = api_client.get(url)
-    assert response.status_code in {{status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN}}
-'''
+    other_kwargs = ", ".join(k for k in ("tenant=TenantFactory()", owner_kw) if k)
     if tenant_aware:
-        owner_fixture = ", user" if owner_kw else ""
-        return f'''"""API tests for {app_name}.{model_name} (tenant-scoped)."""
-
-from __future__ import annotations
-
-import pytest
-from django.urls import reverse
-from rest_framework import status
-
-from tests.factories.{stem} import {factory_name}
-from tests.factories.tenant import TenantFactory
-
-
-def _items(data):  # type: ignore[no-untyped-def]
-    return data["results"] if isinstance(data, dict) else data
-
-
-{list_anon}
-
-@pytest.mark.django_db
-def test_list_without_tenant_header_forbidden(auth_client) -> None:
-    response = auth_client.get(reverse("{snake}-list"))
-    assert response.status_code == status.HTTP_403_FORBIDDEN
-
-
-@pytest.mark.django_db
-def test_list_authenticated(tenant_client, tenant{owner_fixture}) -> None:
-    {factory_call}
-    response = tenant_client.get(reverse("{snake}-list"))
-    assert response.status_code == status.HTTP_200_OK
-    assert len(_items(response.json())) == 1
-
-
-@pytest.mark.django_db
-def test_retrieve_authenticated(tenant_client, tenant{owner_fixture}) -> None:
-    obj = {factory_call}
-    response = tenant_client.get(reverse("{snake}-detail", kwargs={{"pk": obj.pk}}))
-    assert response.status_code == status.HTTP_200_OK
-
-
-@pytest.mark.django_db
-def test_list_excludes_other_tenants(tenant_client, tenant{owner_fixture}) -> None:
-    {factory_call}
-    {factory_name}(tenant=TenantFactory(){", " + owner_kw if owner_kw else ""})
-    response = tenant_client.get(reverse("{snake}-list"))
-    assert response.status_code == status.HTTP_200_OK
-    assert len(_items(response.json())) == 1
-
-
-@pytest.mark.django_db
-def test_retrieve_other_tenant_not_found(tenant_client, tenant{owner_fixture}) -> None:
-    other = {factory_name}(tenant=TenantFactory(){", " + owner_kw if owner_kw else ""})
-    response = tenant_client.get(reverse("{snake}-detail", kwargs={{"pk": other.pk}}))
-    assert response.status_code == status.HTTP_404_NOT_FOUND
-'''
-    auth_args = "auth_client, user" if owner_kw else "auth_client"
-    return f'''"""API smoke tests for {app_name}.{model_name}."""
-
-from __future__ import annotations
-
-import pytest
-from django.urls import reverse
-from rest_framework import status
-
-from tests.factories.{stem} import {factory_name}
-
-
-{list_anon}
-
-@pytest.mark.django_db
-def test_list_authenticated({auth_args}) -> None:
-    {factory_call}
-    response = auth_client.get(reverse("{snake}-list"))
-    assert response.status_code == status.HTTP_200_OK
-    data = response.json()
-    assert isinstance(data, list) or "results" in data
-
-
-@pytest.mark.django_db
-def test_retrieve_authenticated({auth_args}) -> None:
-    obj = {factory_call}
-    response = auth_client.get(reverse("{snake}-detail", kwargs={{"pk": obj.pk}}))
-    assert response.status_code == status.HTTP_200_OK
-'''
-
-
-def build_api_test_source(
-    *,
-    app_name: str,
-    model_name: str,
-    tenant_aware: bool = False,
-    anonymous_list_ok: bool = False,
-    owner_kw: str = "",
-    owner_field: str | None = None,
-) -> str:
-    source = _build_api_test_source(
-        app_name=app_name,
-        model_name=model_name,
-        tenant_aware=tenant_aware,
-        anonymous_list_ok=anonymous_list_ok,
-        owner_kw=owner_kw,
-        owner_field=owner_field,
-    )
-    if not owner_field:
-        return source
-    stem = factory_module_stem(app_name, model_name)
-    factory_name = factory_class_name(model_name)
-    marker = f"from tests.factories.{stem} import {factory_name}\n"
-    assert marker in source
-    source = source.replace("import pytest\n", "import factory\nimport pytest\n", 1)
-    source = source.replace(
-        "from django.urls import reverse\n",
-        "from django.db.models import Model\nfrom django.urls import reverse\n",
-        1,
-    )
-    source = source.replace(
-        marker,
-        f"from apps.{app_name}.models import {model_name}\n"
-        + marker
-        + "from tests.factories.user import UserFactory\n",
-        1,
-    )
-    return (
-        source.rstrip("\n")
-        + "\n"
-        + _owner_tests_source(
-            model_name=model_name,
-            factory_name=factory_name,
-            owner_field=owner_field,
-            tenant_aware=tenant_aware,
-        )
-    )
-
-
-def _owner_tests_source(
-    *, model_name: str, factory_name: str, owner_field: str, tenant_aware: bool
-) -> str:
-    snake = pascal_to_snake(model_name)
-    if tenant_aware:
-        client, args, manager = (
+        client, owner_args, other_args = (
             "tenant_client",
             "tenant_client, tenant, user",
-            "all_objects",
+            "tenant_client, tenant",
         )
-        mine = f"{factory_name}(tenant=tenant, {owner_field}=user)"
-        theirs = f"{factory_name}(tenant=tenant, {owner_field}=UserFactory())"
-        other_args = "tenant_client, tenant"
+        manager = "all_objects"
     else:
-        client, args, manager = "auth_client", "auth_client, user", "objects"
-        mine = f"{factory_name}({owner_field}=user)"
-        theirs = f"{factory_name}({owner_field}=UserFactory())"
-        other_args = "auth_client"
-    return f'''
-
-def _rows(data):  # type: ignore[no-untyped-def]
-    return data["results"] if isinstance(data, dict) else data
-
-
-def _create_payload() -> dict:
-    data = factory.build(dict, FACTORY_CLASS={factory_name})
-    for key in ("{owner_field}", "tenant"):
-        data.pop(key, None)
-    if any(isinstance(value, Model) for value in data.values()):
-        pytest.skip("needs a hand-written payload: the factory builds related objects")
-    return data
-
-
-@pytest.mark.django_db
-def test_list_only_returns_own_rows({args}) -> None:
-    own = {mine}
-    {theirs}
-    response = {client}.get(reverse("{snake}-list"))
-    assert response.status_code == status.HTTP_200_OK
-    assert [row["id"] for row in _rows(response.json())] == [own.pk]
-
-
-@pytest.mark.django_db
-def test_other_users_row_is_not_found({other_args}) -> None:
-    other = {theirs}
-    response = {client}.get(reverse("{snake}-detail", kwargs={{"pk": other.pk}}))
-    assert response.status_code == status.HTTP_404_NOT_FOUND
-
-
-@pytest.mark.django_db
-def test_create_sets_the_owner_to_the_requester_and_ignores_the_payload({args}) -> None:
-    payload = {{**_create_payload(), "{owner_field}": UserFactory().pk}}
-    response = {client}.post(reverse("{snake}-list"), payload, format="json")
-    assert response.status_code == status.HTTP_201_CREATED, response.content
-    created = {model_name}.{manager}.get(pk=response.json()["id"])
-    assert created.{owner_field} == user
-
-
-@pytest.mark.django_db
-def test_update_cannot_change_the_owner({args}) -> None:
-    own = {mine}
-    response = {client}.patch(
-        reverse("{snake}-detail", kwargs={{"pk": own.pk}}),
-        {{"{owner_field}": UserFactory().pk}},
-        format="json",
+        client, owner_args, other_args = (
+            "auth_client",
+            "auth_client, user",
+            "auth_client",
+        )
+        manager = "objects"
+    theirs_kwargs = ", ".join(
+        k
+        for k in (
+            "tenant=tenant" if tenant_aware else "",
+            f"{owner_field}=UserFactory()" if owner_field else "",
+        )
+        if k
     )
-    assert response.status_code == status.HTTP_200_OK
-    own.refresh_from_db()
-    assert own.{owner_field} == user
-'''
+    return render_text(
+        "api_test.py.j2",
+        app_name=app_name,
+        model_name=model_name,
+        snake=pascal_to_snake(model_name),
+        stem=factory_module_stem(app_name, model_name),
+        factory_name=factory_name,
+        tenant_aware=tenant_aware,
+        anonymous_list_ok=anonymous_list_ok,
+        owner_field=owner_field,
+        factory_call=f"{factory_name}({kwargs})",
+        other_tenant_call=f"{factory_name}({other_kwargs})",
+        owner_fixture=", user" if owner_kw else "",
+        auth_args="auth_client, user" if owner_kw else "auth_client",
+        client=client,
+        owner_args=owner_args,
+        other_args=other_args,
+        manager=manager,
+        theirs=f"{factory_name}({theirs_kwargs})",
+    )
 
 
 def build_model_test_source(
