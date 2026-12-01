@@ -1,0 +1,14 @@
+"""Model smoke tests for {{ app_name }}.{{ model_name }}."""
+
+from __future__ import annotations
+
+import pytest
+
+from tests.factories.{{ stem }} import {{ factory_name }}
+
+
+@pytest.mark.django_db
+def test_{{ snake }}_factory_creates_instance() -> None:
+    obj = {{ factory_name }}()
+    assert obj.pk is not None
+    assert str(obj)

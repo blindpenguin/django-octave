@@ -1,0 +1,18 @@
+
+@pytest.fixture
+def tenant(user):
+    from apps.core.models import Membership, Tenant
+
+    tenant = Tenant.objects.create(name="Test Tenant", slug="test-tenant")
+    Membership.objects.create(user=user, tenant=tenant)
+    return tenant
+
+
+@pytest.fixture
+def tenant_client(user, tenant):
+    from rest_framework.test import APIClient
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+    client.credentials(HTTP_X_TENANT_ID=str(tenant.id))
+    return client

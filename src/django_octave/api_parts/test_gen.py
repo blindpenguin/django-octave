@@ -16,6 +16,7 @@ from django_octave.inspect.model_fields import (
 )
 from django_octave.models_gen.cst_util import class_exists
 from django_octave.naming import pascal_to_snake
+from django_octave.rendering.text import render_text
 
 _OMIT_TYPES = frozenset(
     {
@@ -158,45 +159,11 @@ def build_model_factory_source(
 
 
 def build_tenant_factory_source() -> str:
-    return '''"""Tenant factory for multitenancy API tests."""
-
-from __future__ import annotations
-
-import factory
-
-from apps.core.models import Tenant
-
-
-class TenantFactory(factory.django.DjangoModelFactory):
-    class Meta:
-        model = Tenant
-
-    name = factory.Sequence(lambda n: f"Tenant {n}")
-    slug = factory.Sequence(lambda n: f"tenant-{n}")
-'''
+    return render_text("tenant_factory.py.j2")
 
 
 def build_user_factory_source() -> str:
-    return '''"""User factory for API tests."""
-
-from __future__ import annotations
-
-import factory
-from django.contrib.auth import get_user_model
-
-User = get_user_model()
-
-
-class UserFactory(factory.django.DjangoModelFactory):
-    class Meta:
-        model = User
-        skip_postgeneration_save = True
-
-    email = factory.Sequence(lambda n: f"user{n}@example.com")
-    is_active = True
-    # Hash at create time (no post-generation hook / extra save).
-    password = factory.django.Password("password")
-'''
+    return render_text("user_factory.py.j2")
 
 
 def detect_viewset_allows_anonymous(views_source: str, viewset_class: str) -> bool:
@@ -480,69 +447,14 @@ def build_model_test_source(
     app_name: str,
     model_name: str,
 ) -> str:
-    stem = factory_module_stem(app_name, model_name)
-    factory_name = factory_class_name(model_name)
-    return f'''"""Model smoke tests for {app_name}.{model_name}."""
-
-from __future__ import annotations
-
-import pytest
-
-from tests.factories.{stem} import {factory_name}
-
-
-@pytest.mark.django_db
-def test_{pascal_to_snake(model_name)}_factory_creates_instance() -> None:
-    obj = {factory_name}()
-    assert obj.pk is not None
-    assert str(obj)
-'''
-
-
-_FIXTURE_BLOCK = """
-@pytest.fixture
-def api_client():
-    from rest_framework.test import APIClient
-
-    return APIClient()
-
-
-@pytest.fixture
-def user(db):
-    from tests.factories.user import UserFactory
-
-    return UserFactory()
-
-
-@pytest.fixture
-def auth_client(user):
-    from rest_framework.test import APIClient
-
-    client = APIClient()
-    client.force_authenticate(user=user)
-    return client
-"""
-
-
-_TENANT_FIXTURE_BLOCK = """
-@pytest.fixture
-def tenant(user):
-    from apps.core.models import Membership, Tenant
-
-    tenant = Tenant.objects.create(name="Test Tenant", slug="test-tenant")
-    Membership.objects.create(user=user, tenant=tenant)
-    return tenant
-
-
-@pytest.fixture
-def tenant_client(user, tenant):
-    from rest_framework.test import APIClient
-
-    client = APIClient()
-    client.force_authenticate(user=user)
-    client.credentials(HTTP_X_TENANT_ID=str(tenant.id))
-    return client
-"""
+    return render_text(
+        "model_test.py.j2",
+        app_name=app_name,
+        model_name=model_name,
+        stem=factory_module_stem(app_name, model_name),
+        factory_name=factory_class_name(model_name),
+        snake=pascal_to_snake(model_name),
+    )
 
 
 def ensure_test_fixtures(
@@ -553,10 +465,7 @@ def ensure_test_fixtures(
     Return True if the file changed.
     """
     if not conftest_path.exists():
-        source = (
-            '"""Pytest configuration."""\n\nfrom __future__ import annotations\n\n'
-            "import pytest\n"
-        )
+        source = render_text("conftest_base.py.j2")
     else:
         source = conftest_path.read_text(encoding="utf-8")
     original = source
@@ -567,9 +476,11 @@ def ensure_test_fixtures(
     ):
         if "import pytest" not in source:
             source = "import pytest\n" + source
-        source = source.rstrip() + "\n\n" + _FIXTURE_BLOCK
+        source = source.rstrip() + "\n\n" + render_text("conftest_fixtures.py.j2")
     if use_multitenancy and "def tenant_client" not in source:
-        source = source.rstrip() + "\n\n" + _TENANT_FIXTURE_BLOCK
+        source = (
+            source.rstrip() + "\n\n" + render_text("conftest_tenant_fixtures.py.j2")
+        )
     if source == original and conftest_path.exists():
         return False
     conftest_path.write_text(source, encoding="utf-8")
