@@ -32,6 +32,7 @@ Current package: **0.4.0**. Pick items and open a Spec Workflow spec before impl
 | Stable `--force` | A replaced class keeps its place (permissions, serializers, viewsets, admin, models); created and regenerated files agree on blank lines | `stable-force-regeneration` |
 | Project marker | `.octave.toml` records the generator version and options; `add-*` commands refuse a project from a newer django-octave; feature flags kept in step by `add-celery` / `add-frontend` | `octave-marker` |
 | Config patching | `add` and `add-frontend` edit `urls.py` and `INSTALLED_APPS` with libcst, so formatted or edited files work and unsupported shapes are refused with the manual step; `add` is all-or-nothing | `libcst-config-patching` |
+| Test stubs as templates | The text of generated factories, API tests, model tests and `conftest` fixtures lives in `templates/tests/` instead of f-strings in `test_gen.py` (685 → 395 lines); output unchanged, pinned by golden files | `test-gen-templates` |
 
 ### Docs & release
 
@@ -110,6 +111,8 @@ None of these is a vulnerability; each is something users will run into. The lis
     - how it finds the tool: a global `uv tool install`, `uvx`, or the project's own environment (the PyPI item above matters here);
     - whether it also writes the VS Code files for AI assistants that `agent-install` already knows (Copilot and the MCP entry in `.vscode/`), and whether it starts `scripts/dev.py` from a task;
     - scope and upkeep: a separate repository or `editors/vscode/` in this one, the publishing route and account for the extension marketplace, and who maintains it. None of these has been checked.  
+
+19. **One Jinja environment for generated text** — small follow-up to `test-gen-templates`: `rendering/engine.py`, `rendering/app_writer.py` and `rendering/text.py` each construct the same environment (`StrictUndefined`, `trim_blocks`, `lstrip_blocks`, `keep_trailing_newline`). One shared factory would remove the copies.  
 
 ## Suggested priority
 
