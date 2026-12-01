@@ -59,6 +59,16 @@ def test_the_wheel_contains_every_file_of_the_skill_directory(names: set[str]) -
     assert on_disk <= names, sorted(on_disk - names)
 
 
+def test_the_wheel_contains_every_test_stub_template(names: set[str]) -> None:
+    templates = REPO / "src" / "django_octave" / "templates" / "tests"
+    on_disk = {
+        f"django_octave/templates/tests/{p.name}" for p in templates.glob("*.j2")
+    }
+
+    assert on_disk
+    assert on_disk <= names, sorted(on_disk - names)
+
+
 def test_the_wheel_contains_the_server_and_its_entry_points(
     wheel: Path, names: set[str]
 ) -> None:
