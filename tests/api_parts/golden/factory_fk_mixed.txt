@@ -1,0 +1,18 @@
+"""Factories for blog.Post."""
+
+from __future__ import annotations
+
+import factory
+
+from apps.blog.models import Post
+from tests.factories.user import UserFactory
+
+
+class PostFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Post
+
+    author = factory.SubFactory(UserFactory)
+    owner = factory.SubFactory("tests.factories.blog_owner.ownerFactory")
+    category = factory.SubFactory("tests.factories.blog_category.CategoryFactory")
+    product = factory.SubFactory("tests.factories.shop_product.ProductFactory")

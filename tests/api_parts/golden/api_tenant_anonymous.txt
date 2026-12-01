@@ -1,0 +1,59 @@
+"""API tests for notes.Note (tenant-scoped)."""
+
+from __future__ import annotations
+
+import pytest
+from django.urls import reverse
+from rest_framework import status
+
+from tests.factories.notes_note import NoteFactory
+from tests.factories.tenant import TenantFactory
+
+
+def _items(data):  # type: ignore[no-untyped-def]
+    return data["results"] if isinstance(data, dict) else data
+
+
+@pytest.mark.django_db
+def test_list_anonymous_ok(api_client) -> None:
+    NoteFactory()
+    url = reverse("note-list")
+    response = api_client.get(url)
+    assert response.status_code == status.HTTP_200_OK
+
+
+@pytest.mark.django_db
+def test_list_without_tenant_header_forbidden(auth_client) -> None:
+    response = auth_client.get(reverse("note-list"))
+    assert response.status_code == status.HTTP_403_FORBIDDEN
+
+
+@pytest.mark.django_db
+def test_list_authenticated(tenant_client, tenant) -> None:
+    NoteFactory(tenant=tenant)
+    response = tenant_client.get(reverse("note-list"))
+    assert response.status_code == status.HTTP_200_OK
+    assert len(_items(response.json())) == 1
+
+
+@pytest.mark.django_db
+def test_retrieve_authenticated(tenant_client, tenant) -> None:
+    obj = NoteFactory(tenant=tenant)
+    response = tenant_client.get(reverse("note-detail", kwargs={"pk": obj.pk}))
+    assert response.status_code == status.HTTP_200_OK
+
+
+@pytest.mark.django_db
+def test_list_excludes_other_tenants(tenant_client, tenant) -> None:
+    NoteFactory(tenant=tenant)
+    NoteFactory(tenant=TenantFactory())
+    response = tenant_client.get(reverse("note-list"))
+    assert response.status_code == status.HTTP_200_OK
+    assert len(_items(response.json())) == 1
+
+
+@pytest.mark.django_db
+def test_retrieve_other_tenant_not_found(tenant_client, tenant) -> None:
+    other = NoteFactory(tenant=TenantFactory())
+    response = tenant_client.get(reverse("note-detail", kwargs={"pk": other.pk}))
+    assert response.status_code == status.HTTP_404_NOT_FOUND

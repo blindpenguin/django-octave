@@ -1,0 +1,14 @@
+"""Model smoke tests for notes.Note."""
+
+from __future__ import annotations
+
+import pytest
+
+from tests.factories.notes_note import NoteFactory
+
+
+@pytest.mark.django_db
+def test_note_factory_creates_instance() -> None:
+    obj = NoteFactory()
+    assert obj.pk is not None
+    assert str(obj)

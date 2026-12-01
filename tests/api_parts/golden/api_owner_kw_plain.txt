@@ -1,0 +1,32 @@
+"""API smoke tests for notes.Note."""
+
+from __future__ import annotations
+
+import pytest
+from django.urls import reverse
+from rest_framework import status
+
+from tests.factories.notes_note import NoteFactory
+
+
+@pytest.mark.django_db
+def test_list_requires_auth(api_client) -> None:
+    url = reverse("note-list")
+    response = api_client.get(url)
+    assert response.status_code in {status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN}
+
+
+@pytest.mark.django_db
+def test_list_authenticated(auth_client, user) -> None:
+    NoteFactory(author=user)
+    response = auth_client.get(reverse("note-list"))
+    assert response.status_code == status.HTTP_200_OK
+    data = response.json()
+    assert isinstance(data, list) or "results" in data
+
+
+@pytest.mark.django_db
+def test_retrieve_authenticated(auth_client, user) -> None:
+    obj = NoteFactory(author=user)
+    response = auth_client.get(reverse("note-detail", kwargs={"pk": obj.pk}))
+    assert response.status_code == status.HTTP_200_OK

@@ -1,0 +1,33 @@
+"""API smoke tests for notes.Note."""
+
+from __future__ import annotations
+
+import pytest
+from django.urls import reverse
+from rest_framework import status
+
+from tests.factories.notes_note import NoteFactory
+
+
+@pytest.mark.django_db
+def test_list_anonymous_ok(api_client) -> None:
+    NoteFactory()
+    url = reverse("note-list")
+    response = api_client.get(url)
+    assert response.status_code == status.HTTP_200_OK
+
+
+@pytest.mark.django_db
+def test_list_authenticated(auth_client) -> None:
+    NoteFactory()
+    response = auth_client.get(reverse("note-list"))
+    assert response.status_code == status.HTTP_200_OK
+    data = response.json()
+    assert isinstance(data, list) or "results" in data
+
+
+@pytest.mark.django_db
+def test_retrieve_authenticated(auth_client) -> None:
+    obj = NoteFactory()
+    response = auth_client.get(reverse("note-detail", kwargs={"pk": obj.pk}))
+    assert response.status_code == status.HTTP_200_OK

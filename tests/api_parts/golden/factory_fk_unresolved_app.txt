@@ -1,0 +1,15 @@
+"""Factories for .Post."""
+
+from __future__ import annotations
+
+import factory
+
+from apps..models import Post
+
+
+class PostFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Post
+
+    # TODO: wire SubFactory for category → Category
+    # category = factory.SubFactory(...)

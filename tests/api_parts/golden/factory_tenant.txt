@@ -1,0 +1,15 @@
+"""Factories for blog.Post."""
+
+from __future__ import annotations
+
+import factory
+
+from apps.blog.models import Post
+
+
+class PostFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Post
+
+    tenant = factory.SubFactory("tests.factories.tenant.TenantFactory")
+    name = factory.Sequence(lambda n: f"name-{n}")

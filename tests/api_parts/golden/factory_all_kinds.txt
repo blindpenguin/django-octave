@@ -1,0 +1,30 @@
+"""Factories for blog.Post."""
+
+from __future__ import annotations
+
+import factory
+
+from apps.blog.models import Post
+
+
+class PostFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Post
+
+    title = factory.Sequence(lambda n: f"title-{n}")
+    code = factory.Sequence(lambda n: f"code-{n}")
+    slug = factory.Sequence(lambda n: f"slug-{n}")
+    body = factory.Faker("paragraph")
+    contact = factory.Sequence(lambda n: f"contact{n}@example.com")
+    published = True
+    count = factory.Sequence(lambda n: n)
+    rank = factory.Sequence(lambda n: n)
+    small = factory.Sequence(lambda n: n)
+    big = factory.Sequence(lambda n: n)
+    ref = factory.Faker("uuid4")
+    day = factory.Faker("date_time")
+    moment = factory.Faker("date_time")
+    at = factory.Faker("date_time")
+    price = "0.00"
+    ratio = 0.0
+    # TODO: factory default for homepage (URLField)

@@ -1,0 +1,87 @@
+"""API smoke tests for notes.Note."""
+
+from __future__ import annotations
+
+import factory
+import pytest
+from django.db.models import Model
+from django.urls import reverse
+from rest_framework import status
+
+from apps.notes.models import Note
+from tests.factories.notes_note import NoteFactory
+from tests.factories.user import UserFactory
+
+
+@pytest.mark.django_db
+def test_list_requires_auth(api_client) -> None:
+    url = reverse("note-list")
+    response = api_client.get(url)
+    assert response.status_code in {status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN}
+
+
+@pytest.mark.django_db
+def test_list_authenticated(auth_client, user) -> None:
+    NoteFactory(created_by=user)
+    response = auth_client.get(reverse("note-list"))
+    assert response.status_code == status.HTTP_200_OK
+    data = response.json()
+    assert isinstance(data, list) or "results" in data
+
+
+@pytest.mark.django_db
+def test_retrieve_authenticated(auth_client, user) -> None:
+    obj = NoteFactory(created_by=user)
+    response = auth_client.get(reverse("note-detail", kwargs={"pk": obj.pk}))
+    assert response.status_code == status.HTTP_200_OK
+
+
+def _rows(data):  # type: ignore[no-untyped-def]
+    return data["results"] if isinstance(data, dict) else data
+
+
+def _create_payload() -> dict:
+    data = factory.build(dict, FACTORY_CLASS=NoteFactory)
+    for key in ("created_by", "tenant"):
+        data.pop(key, None)
+    if any(isinstance(value, Model) for value in data.values()):
+        pytest.skip("needs a hand-written payload: the factory builds related objects")
+    return data
+
+
+@pytest.mark.django_db
+def test_list_only_returns_own_rows(auth_client, user) -> None:
+    own = NoteFactory(created_by=user)
+    NoteFactory(created_by=UserFactory())
+    response = auth_client.get(reverse("note-list"))
+    assert response.status_code == status.HTTP_200_OK
+    assert [row["id"] for row in _rows(response.json())] == [own.pk]
+
+
+@pytest.mark.django_db
+def test_other_users_row_is_not_found(auth_client) -> None:
+    other = NoteFactory(created_by=UserFactory())
+    response = auth_client.get(reverse("note-detail", kwargs={"pk": other.pk}))
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+@pytest.mark.django_db
+def test_create_sets_the_owner_to_the_requester_and_ignores_the_payload(auth_client, user) -> None:
+    payload = {**_create_payload(), "created_by": UserFactory().pk}
+    response = auth_client.post(reverse("note-list"), payload, format="json")
+    assert response.status_code == status.HTTP_201_CREATED, response.content
+    created = Note.objects.get(pk=response.json()["id"])
+    assert created.created_by == user
+
+
+@pytest.mark.django_db
+def test_update_cannot_change_the_owner(auth_client, user) -> None:
+    own = NoteFactory(created_by=user)
+    response = auth_client.patch(
+        reverse("note-detail", kwargs={"pk": own.pk}),
+        {"created_by": UserFactory().pk},
+        format="json",
+    )
+    assert response.status_code == status.HTTP_200_OK
+    own.refresh_from_db()
+    assert own.created_by == user
