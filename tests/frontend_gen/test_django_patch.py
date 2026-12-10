@@ -358,3 +358,12 @@ def test_write_auth_api_upgrades_a_multitenancy_file_without_the_tenant_list(
     write_auth_api(root)
 
     assert "class TenantListView" in path.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("multitenancy", [True, False])
+def test_render_auth_api_describes_the_register_endpoint(multitenancy: bool) -> None:
+    source = render_auth_api(use_multitenancy=multitenancy)
+
+    view = source.split("class RegisterView(APIView):")[1]
+    assert "request=RegisterSerializer" in view
+    assert "responses={201: RegisterResponseSerializer}" in view

@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 {% if use_multitenancy %}
 from django.db.models import OuterRef, Subquery
 {% endif %}
+from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.generics import ListAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -131,10 +132,17 @@ class RegisterSerializer(serializers.Serializer):
         )
 
 
+class RegisterResponseSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
 class RegisterView(APIView):
     permission_classes = [AllowAny]
     throttle_classes = [AuthRateThrottle]
 
+    @extend_schema(
+        request=RegisterSerializer, responses={201: RegisterResponseSerializer}
+    )
     def post(self, request):  # type: ignore[no-untyped-def]
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
