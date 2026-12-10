@@ -31,6 +31,7 @@ def context_as_dict(ctx: ProjectContext) -> dict[str, object]:
         "dev_packages": ctx.dev_packages,
         "db_engine": ctx.db_engine,
         "db_url_example": ctx.db_url_example,
+        "db_url_compose": ctx.db_url_compose,
         "include_db_service": ctx.include_db_service,
         "language_code": ctx.language_code,
         "languages": ctx.languages,

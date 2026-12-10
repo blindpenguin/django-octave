@@ -11,8 +11,12 @@ services:
     env_file:
       - .env
 {% if include_db_service %}
+    environment:
+      # Wins over .env, which keeps localhost for commands run on your machine.
+      DATABASE_URL: {{ db_url_compose }}
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 {% endif %}
 {% if include_db_service %}
 
@@ -27,6 +31,12 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # -h: the temporary server of the first start listens on the socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d {{ project_slug }}"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
 {% endif %}
 {% if is_mariadb %}
     image: mariadb:11
@@ -37,6 +47,11 @@ services:
       - "127.0.0.1:3306:3306"
     volumes:
       - mariadata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
 {% endif %}
 
 volumes:

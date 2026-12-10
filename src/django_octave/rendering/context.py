@@ -45,12 +45,15 @@ def django_db_engine(database: DatabaseChoice) -> str:
     return "django.db.backends.mysql"
 
 
-def example_database_url(database: DatabaseChoice, slug: str) -> str:
+def example_database_url(
+    database: DatabaseChoice, slug: str, *, host: str = "localhost"
+) -> str:
+    """The development ``DATABASE_URL``; ``host`` is ``db`` inside Compose."""
     if database is DatabaseChoice.SQLITE:
         return "sqlite:///db.sqlite3"
     if database is DatabaseChoice.POSTGRES:
-        return f"postgres://postgres:postgres@localhost:5432/{slug}"
-    return f"mysql://root:root@localhost:3306/{slug}"
+        return f"postgres://postgres:postgres@{host}:5432/{slug}"
+    return f"mysql://root:root@{host}:3306/{slug}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +73,8 @@ class ProjectContext:
     db_engine: str = ""
     db_url_example: str = ""
     include_db_service: bool = False
+    db_url_compose: str = ""
+    """``DATABASE_URL`` for the containers; used with ``include_db_service``."""
     language_code: str = "en-us"
     languages: list[tuple[str, str]] = field(default_factory=list)
     """``LANGUAGES`` of the settings; empty for an English-only project."""
@@ -99,6 +104,7 @@ class ProjectContext:
             db_url_example=example_database_url(options.database, slug),
             include_db_service=options.docker
             and options.database is not DatabaseChoice.SQLITE,
+            db_url_compose=example_database_url(options.database, slug, host="db"),
             language_code="en-us" if locales == ["en"] else locales[0],
             languages=[]
             if locales == ["en"]
