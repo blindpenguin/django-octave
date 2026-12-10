@@ -3,9 +3,25 @@ import './assets/css/main.css'
 import { createApp } from 'vue'
 import ui from '@nuxt/ui/vue-plugin'
 
+import { onSessionEnded } from './api/client'
 import App from './App.vue'
 import { i18n } from './i18n'
 import { router } from './router'
+
+// Several calls can fail at once: go to the login page one time.
+let leaving = false
+onSessionEnded(() => {
+  const from = router.currentRoute.value
+  if (leaving || from.name === 'login') {
+    return
+  }
+  leaving = true
+  void router
+    .push({ name: 'login', query: { redirect: from.fullPath } })
+    .finally(() => {
+      leaving = false
+    })
+})
 
 const app = createApp(App)
 app.use(router)

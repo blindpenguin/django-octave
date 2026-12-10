@@ -21,6 +21,26 @@ function takesTenant(path: string): boolean {
 }
 {% endif %}
 
+// A refused login or registration is the form's error, not the end of a session.
+function isAuthPath(path: string): boolean {
+  return /(^|\/)api\/auth\//.test(path.split('?')[0]!)
+}
+
+let sessionEnded: () => void = () => {}
+
+/** Run `handler` when the server no longer accepts the session. */
+export function onSessionEnded(handler: () => void): void {
+  sessionEnded = handler
+}
+
+function endSession(): void {
+  clearTokens()
+{% if use_multitenancy %}
+  clearTenantId()
+{% endif %}
+  sessionEnded()
+}
+
 export class ApiError extends Error {
   readonly status: number
   readonly fields: Record<string, string>
@@ -131,10 +151,13 @@ export async function apiFetch(
   const url = path.startsWith('http') ? path : `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`
   const res = await fetch(url, { ...options, headers })
 
-  if (res.status === 401 && retry) {
-    const ok = await refreshAccessToken()
-    if (ok) {
+  if (res.status === 401) {
+    if (retry && (await refreshAccessToken())) {
       return apiFetch(path, options, false)
+    }
+    // No way to renew the token, or the renewed one is refused too.
+    if (!isAuthPath(path)) {
+      endSession()
     }
   }
 {% if use_multitenancy %}
