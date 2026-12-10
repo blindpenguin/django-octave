@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from django_octave.errors import OctaveError
+from django_octave.project.compose import (
+    compose_db_has_healthcheck,
+    compose_has_db,
+    container_database_url,
+)
 
 COMPOSE_MARKER_BEGIN = "# --- django-octave celery begin ---"
 COMPOSE_MARKER_END = "# --- django-octave celery end ---"
@@ -14,14 +20,50 @@ class ComposeInjectError(OctaveError, ValueError):
     """Raised when compose injection cannot complete safely."""
 
 
-def build_compose_services(*, has_db: bool, has_web: bool) -> str:
-    """Return indented YAML service block (under ``services:``)."""
+def build_compose_services(
+    *,
+    has_db: bool,
+    has_web: bool,
+    db_healthcheck: bool = False,
+    database_url: str | None = None,
+) -> str:
+    """Return indented YAML service block (under ``services:``).
+
+    ``database_url`` is set for the worker and Beat when there is a ``db`` service.
+    ``db_healthcheck`` makes the worker wait for a healthy ``db``; Compose refuses that
+    condition for a service without a health check.
+    """
     depends_worker: list[str] = ["redis"]
     if has_web:
         depends_worker.append("web")
     if has_db:
         depends_worker.append("db")
-    worker_deps = "\n".join(f"      - {d}" for d in depends_worker)
+    wait_for_db = has_db and db_healthcheck
+    if wait_for_db:
+        # The mapping form: every dependency needs a condition.
+        worker_deps = "\n".join(
+            f"      {name}:\n        condition: "
+            + ("service_healthy" if name == "db" else "service_started")
+            for name in depends_worker
+        )
+    else:
+        worker_deps = "\n".join(f"      - {d}" for d in depends_worker)
+    environment = """      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0"""
+    if has_db and database_url:
+        # Quoted, with "$" doubled so Compose does not interpolate a password.
+        quoted = json.dumps(database_url.replace("$", "$$"))
+        environment += f"\n      DATABASE_URL: {quoted}"
+    if wait_for_db:
+        beat_deps = """      redis:
+        condition: service_started
+      worker:
+        condition: service_started
+      db:
+        condition: service_healthy"""
+    else:
+        beat_deps = "      - redis\n      - worker"
     return f"""{COMPOSE_MARKER_BEGIN}
   redis:
     image: redis:7-alpine
@@ -40,9 +82,7 @@ def build_compose_services(*, has_db: bool, has_web: bool) -> str:
     depends_on:
 {worker_deps}
     environment:
-      REDIS_URL: redis://redis:6379/0
-      CELERY_BROKER_URL: redis://redis:6379/0
-      CELERY_RESULT_BACKEND: redis://redis:6379/0
+{environment}
 
   beat:
     build:
@@ -54,12 +94,9 @@ def build_compose_services(*, has_db: bool, has_web: bool) -> str:
     volumes:
       - .:/app
     depends_on:
-      - redis
-      - worker
+{beat_deps}
     environment:
-      REDIS_URL: redis://redis:6379/0
-      CELERY_BROKER_URL: redis://redis:6379/0
-      CELERY_RESULT_BACKEND: redis://redis:6379/0
+{environment}
 {COMPOSE_MARKER_END}
 """
 
@@ -105,12 +142,14 @@ def inject_compose_services(compose_path: Path, *, force: bool = False) -> bool:
         return False
 
     text = compose_path.read_text(encoding="utf-8")
-    has_db = bool("\n  db:" in text or text.startswith("  db:") or "\n  db:\n" in text)
-    # also match "  db:" at start of services body
-    has_db = "  db:" in text
     has_web = "  web:" in text
 
-    block = build_compose_services(has_db=has_db, has_web=has_web)
+    block = build_compose_services(
+        has_db=compose_has_db(text),
+        has_web=has_web,
+        db_healthcheck=compose_db_has_healthcheck(text),
+        database_url=container_database_url(compose_path.parent / ".env.example"),
+    )
     if not block.endswith("\n"):
         block += "\n"
 

@@ -80,3 +80,67 @@ def test_celery_services_build_the_dev_target() -> None:
         block.count("build:\n      context: .\n      target: dev\n") == 2
     )  # worker + beat
     assert "build: ." not in block
+
+
+HEALTHY = SAMPLE.replace(
+    "    image: postgres:16-alpine\n",
+    "    image: postgres:16-alpine\n    healthcheck:\n      test: ['CMD', 'true']\n",
+)
+LOCAL_URL = "DATABASE_URL=postgres://postgres:pa$word@localhost:5432/demo\n"
+
+
+def _inject(tmp_path: Path, compose: str, env: str | None) -> str:
+    path = tmp_path / "docker-compose.yml"
+    path.write_text(compose, encoding="utf-8")
+    if env is not None:
+        (tmp_path / ".env.example").write_text(env, encoding="utf-8")
+    inject_compose_services(path)
+    return path.read_text(encoding="utf-8")
+
+
+def test_worker_and_beat_get_the_url_of_the_db_service(tmp_path: Path) -> None:
+    text = _inject(tmp_path, HEALTHY, LOCAL_URL)
+
+    url = 'DATABASE_URL: "postgres://postgres:pa$$word@db:5432/demo"\n'
+    assert text.count(url) == 2
+
+
+def test_worker_and_beat_wait_for_a_db_with_a_health_check(tmp_path: Path) -> None:
+    text = _inject(tmp_path, HEALTHY, LOCAL_URL)
+
+    assert text.count("      db:\n        condition: service_healthy\n") == 2
+    assert "- db" not in text
+
+
+def test_a_db_without_a_health_check_is_not_waited_for(tmp_path: Path) -> None:
+    text = _inject(tmp_path, SAMPLE, LOCAL_URL)
+
+    assert "service_healthy" not in text
+    assert "- db\n" in text
+
+
+@pytest.mark.parametrize(
+    "env",
+    [None, "DEBUG=1\n", "DATABASE_URL=postgres://u:p@db.example.com:5432/demo\n"],
+)
+def test_without_a_local_url_nothing_is_overridden(
+    tmp_path: Path, env: str | None
+) -> None:
+    text = _inject(tmp_path, HEALTHY, env)
+
+    assert "DATABASE_URL" not in text
+
+
+def test_a_project_without_db_gets_no_database_url(tmp_path: Path) -> None:
+    text = _inject(tmp_path, "services:\n  web:\n    build: .\n", LOCAL_URL)
+
+    assert "DATABASE_URL" not in text
+    assert "- db" not in text
+
+
+def test_forced_reinjection_keeps_one_url_per_service(tmp_path: Path) -> None:
+    first = _inject(tmp_path, HEALTHY, LOCAL_URL)
+
+    inject_compose_services(tmp_path / "docker-compose.yml", force=True)
+
+    assert (tmp_path / "docker-compose.yml").read_text(encoding="utf-8") == first
