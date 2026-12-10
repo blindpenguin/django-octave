@@ -447,3 +447,24 @@ def test_add_names_the_db_service_before_migrate(
         assert result.exit_code == 0, result.output
         steps = [line.strip() for line in result.output.splitlines()]
         assert [s for s in steps if s.startswith("docker compose")] == list(expected)
+
+
+@pytest.mark.parametrize("database", list(DatabaseChoice))
+def test_only_the_dev_stage_moves_the_virtualenv_out_of_the_project(
+    tmp_path: Path, database: DatabaseChoice
+) -> None:
+    target = tmp_path / "sample"
+    ctx = ProjectContext.from_options(
+        _options(tmp_path, database=database, docker=True)
+    )
+
+    render_project(ctx)
+
+    dockerfile = (target / "Dockerfile").read_text(encoding="utf-8")
+    stages = re.split(r"^FROM .+ AS ", dockerfile, flags=re.MULTILINE)[1:]
+    setting = "UV_PROJECT_ENVIRONMENT=/home/app/.venv"
+    assert {s.split()[0]: setting in s for s in stages} == {
+        "dev": True,
+        "builder": False,
+        "runtime": False,
+    }

@@ -9,9 +9,12 @@
 
 FROM python:{{ python_version }}-slim AS dev
 
+# The project is mounted at /app, so the virtualenv lives outside it: .venv there belongs
+# to your machine, and the two would otherwise rebuild each other's.
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    UV_LINK_MODE=copy
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/home/app/.venv
 
 WORKDIR /app
 
