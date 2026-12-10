@@ -189,7 +189,7 @@ Writes files. Previews unless `dry_run` is false. `force=true` replaces what exi
 | `model` | string | yes |  | Model class name (PascalCase). |
 | `fields` | list of string | no | `[]` | Fields as name:type[:options] specs, e.g. title:char:max=200. Default: name:char:max=255. |
 | `path` | string | no | `.` | Project root. A relative path resolves against the root the tool runs in (default: that root). |
-| `force` | boolean | no | `false` | Replace an existing model and its stubs. |
+| `force` | boolean | no | `false` | Replace an existing model and its stubs. Not needed for the untouched placeholder of `add`. |
 | `dry_run` | boolean | no | `true` | Preview only: report what would change without writing anything (default true). Pass false to write the files. |
 
 CLI: `django-octave add-model [OPTIONS] [app_name] [model_name]`

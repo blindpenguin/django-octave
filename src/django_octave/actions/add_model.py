@@ -17,7 +17,12 @@ from django_octave.actions.base import (
 from django_octave.fields.parser import parse_fields
 from django_octave.fields.related import resolve_related_names
 from django_octave.models_gen.api_sync import sync_api_stubs
-from django_octave.models_gen.writer import write_model
+from django_octave.models_gen.placeholder import placeholder_blocker
+from django_octave.models_gen.writer import (
+    ModelExistsError,
+    model_exists,
+    write_model,
+)
 from django_octave.naming import validate_app_name, validate_model_name
 from django_octave.project.compose import database_start_steps
 from django_octave.project.detect import detect_project
@@ -33,7 +38,11 @@ class AddModelArgs:
         default_factory=list,
     )
     path: Path = arg_field(PROJECT_PATH_HELP, default=Path("."))
-    force: bool = arg_field("Replace an existing model and its stubs.", default=False)
+    force: bool = arg_field(
+        "Replace an existing model and its stubs. Not needed for the untouched "
+        "placeholder of `add`.",
+        default=False,
+    )
 
 
 def related_name_sections(generated: Mapping[str, str]) -> tuple[str, ...]:
@@ -53,6 +62,28 @@ def related_name_sections(generated: Mapping[str, str]) -> tuple[str, ...]:
     return ("\n".join(lines),)
 
 
+def replaces_placeholder(
+    models_path: Path, *, app: str, model: str, use_multitenancy: bool
+) -> bool:
+    """True for an untouched placeholder; raise for any other existing model."""
+    if not models_path.is_file():
+        return False
+    if not model_exists(models_path.read_text(encoding="utf-8"), model):
+        return False
+    blocker = placeholder_blocker(
+        models_path.parent,
+        app_name=app,
+        model_name=model,
+        use_multitenancy=use_multitenancy,
+    )
+    if blocker:
+        raise ModelExistsError(
+            f"Model {model} already exists in {models_path}, and {blocker}. "
+            "Use --force to replace it."
+        )
+    return True
+
+
 def run(args: AddModelArgs) -> ActionOutcome:
     require_arguments(args, "app", "model")
     project = detect_project(args.path)
@@ -65,19 +96,26 @@ def run(args: AddModelArgs) -> ActionOutcome:
         raise FileNotFoundError(
             f"App apps.{app} not found. Run: django-octave add {app}"
         )
+    placeholder = not args.force and replaces_placeholder(
+        app_dir / "models.py",
+        app=app,
+        model=model,
+        use_multitenancy=project.use_multitenancy,
+    )
+    force = args.force or placeholder
     write_model(
         app_dir / "models.py",
         model_name=model,
         fields=resolved.fields,
         use_multitenancy=project.use_multitenancy,
-        force=args.force,
+        force=force,
     )
     sync_api_stubs(
         app_dir,
         app_name=app,
         model_name=model,
         fields=resolved.fields,
-        force=args.force,
+        force=force,
         use_multitenancy=project.use_multitenancy,
     )
     return ActionOutcome(
@@ -85,6 +123,11 @@ def run(args: AddModelArgs) -> ActionOutcome:
         notes=(
             f"Fields: {', '.join(f.name for f in fields)}",
             "Serializer / admin / viewset / router updated",
+            *(
+                (f"Replaced the untouched placeholder `{model}` that `add` wrote",)
+                if placeholder
+                else ()
+            ),
         ),
         sections=related_name_sections(resolved.generated),
         next_steps=(
