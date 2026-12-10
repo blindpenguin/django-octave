@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -89,6 +91,108 @@ def test_ci_end_to_end_job_skips_pull_requests_and_runs_both_suites() -> None:
 
     assert e2e["if"] == "github.event_name != 'pull_request'"
     assert e2e["env"] == {"OCTAVE_E2E": "1", "OCTAVE_E2E_DOCKER": "1"}
+
+
+def _decide(tmp_path: Path, changed: str, **env: str) -> str:
+    """Run the e2e job's decision step in a repository where ``changed`` was added."""
+
+    def git(*args: str) -> str:
+        done = subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return done.stdout.strip()
+
+    git("init", "-q")
+    git("commit", "-q", "--allow-empty", "-m", "base")
+    base = git("rev-parse", "HEAD")
+    path = tmp_path / changed
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("x", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-q", "-m", "change")
+
+    # A stand-in for `gh api`: it answers with the last green commit, or fails.
+    bin_dir = tmp_path.parent / f"{tmp_path.name}-bin"
+    bin_dir.mkdir()
+    answer = env.pop("LAST_GREEN", base)
+    gh = bin_dir / "gh"
+    gh.write_text(f"#!/bin/sh\n[ -n '{answer}' ] || exit 1\necho '{answer}'\n")
+    gh.chmod(0o755)
+
+    steps = _load(ROOT / ".github" / "workflows" / "ci.yml")["jobs"]["e2e"]["steps"]
+    script = next(s["run"] for s in steps if s.get("id") == "changes")
+    output = bin_dir / "output"
+    subprocess.run(
+        ["bash", "-e", "-c", script],
+        cwd=tmp_path,
+        check=True,
+        capture_output=True,
+        env={
+            "PATH": f"{bin_dir}:/usr/bin:/bin",
+            "GITHUB_EVENT_NAME": "push",
+            "GITHUB_REF": "refs/heads/master",
+            "GITHUB_REPOSITORY": "o/r",
+            "GITHUB_OUTPUT": str(output),
+            **env,
+        },
+    )
+    return output.read_text(encoding="utf-8").strip()
+
+
+needs_bash = pytest.mark.skipif(
+    shutil.which("bash") is None or shutil.which("git") is None,
+    reason="needs bash and git",
+)
+
+
+@needs_bash
+@pytest.mark.parametrize(
+    ("changed", "needed"),
+    [
+        ("docs/index.md", False),
+        ("docs/img/logo.png", False),
+        (".spec-workflow/specs/a/tasks.md", False),
+        ("README.md", False),
+        ("src/pkg/skills/commands.md", True),
+        ("tests/test_a.py", True),
+        ("uv.lock", True),
+    ],
+)
+def test_ci_skips_end_to_end_only_for_text_changes(
+    tmp_path: Path, changed: str, needed: bool
+) -> None:
+    assert _decide(tmp_path, changed) == f"needed={str(needed).lower()}"
+
+
+@needs_bash
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"GITHUB_REF": "refs/tags/v1.0.0"},
+        {"GITHUB_EVENT_NAME": "workflow_dispatch"},
+        {"LAST_GREEN": ""},
+        {"LAST_GREEN": "0" * 40},
+    ],
+    ids=["release", "manual", "no-answer", "unknown-commit"],
+)
+def test_ci_runs_end_to_end_when_in_doubt(tmp_path: Path, env: dict[str, str]) -> None:
+    assert _decide(tmp_path, "docs/index.md", **env) == "needed=true"
+
+
+def test_ci_runs_the_tests_in_parallel_and_cancels_replaced_runs() -> None:
+    data = _load(ROOT / ".github" / "workflows" / "ci.yml")
+    runs = {
+        name: " ".join(s.get("run", "") for s in job["steps"])
+        for name, job in data["jobs"].items()
+    }
+
+    assert "pytest -q -n auto" in runs["test"]
+    assert "-n auto --dist loadfile" in runs["e2e"]
+    assert "refs/tags/" in data["concurrency"]["cancel-in-progress"]
 
 
 def test_ci_uses_read_only_permissions_and_no_secrets() -> None:

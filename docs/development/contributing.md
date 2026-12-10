@@ -4,7 +4,7 @@
 
 ```bash
 uv sync --extra mcp   # the MCP server tests need the SDK; without it they are skipped
-uv run pytest
+uv run pytest -n auto  # parallel; leave -n out to debug a single test
 uv run ruff check src tests
 uv run ruff format src tests
 ```
@@ -12,15 +12,15 @@ uv run ruff format src tests
 End-to-end tests generate real projects and run `uv sync` (network). They are skipped by default:
 
 ```bash
-OCTAVE_E2E=1 uv run pytest -m e2e              # multitenancy + production-settings suites (~1 min)
-OCTAVE_E2E_DOCKER=1 uv run pytest tests/e2e/test_docker_image.py   # builds real images (~1 min, needs a Docker daemon)
+OCTAVE_E2E=1 uv run pytest -m e2e -n auto --dist loadfile   # generated projects; the frontend builds need pnpm
+OCTAVE_E2E_DOCKER=1 uv run pytest tests/e2e/test_docker_image.py   # builds real images (needs a Docker daemon)
 ```
 
 The Docker suite builds the production image for SQLite, Postgres and MariaDB and removes every image and container it creates. It skips itself when Docker is not available.
 
 ## Continuous integration
 
-Pull requests run `ruff check src tests`, `pytest` and `mkdocs build --strict` (workflow `CI`). Pushes to `master` also run both end-to-end suites. A release tag runs the same workflow first, and the release job only starts when it passes.
+Pull requests run `ruff check src tests`, `pytest` and `mkdocs build --strict` (workflow `CI`). Pushes to `master` also run both end-to-end suites, unless everything changed since the last green run is under `docs/` or `.spec-workflow/`, or is a Markdown file in the repository root. A newer push cancels the run still in progress. A release tag runs the same workflow first, and the release job only starts when it passes.
 
 All third-party actions are pinned to a commit SHA with the version in a trailing comment; Dependabot proposes updates. `tests/test_workflows.py` enforces the pinning, least-privilege permissions and the release gate. `ruff format --check` is not part of CI yet.
 

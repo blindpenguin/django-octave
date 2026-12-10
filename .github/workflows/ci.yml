@@ -13,6 +13,11 @@ on:
 
 permissions: {}
 
+# A newer run of the same ref replaces the one still running. Release tags are left alone.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -37,7 +42,7 @@ jobs:
         run: uv run ruff check src tests
 
       - name: Unit tests
-        run: uv run pytest -q
+        run: uv run pytest -q -n auto
 
       - name: Docs (strict)
         run: uv run mkdocs build --strict
@@ -57,15 +62,43 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      # A push to master that only changes text since the last green run skips the
+      # suites. Anything unclear (a release, a manual run, no answer) runs them.
+      - name: Decide whether the end-to-end suites are needed
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          needed=true
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/master ]; then
+            # The last green run, not the previous push: that one may have been cancelled.
+            runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs"
+            base="$(gh api "$runs?branch=master&event=push&status=success&per_page=1" \
+              --jq '.workflow_runs[0].head_sha // ""')" || base=""
+            if [ -n "$base" ] && changed="$(git diff --name-only --no-renames "$base" HEAD)"; then
+              if ! grep -qvE '^(docs/|\.spec-workflow/|[^/]+\.md$)' <<<"$changed"; then
+                needed=false
+              fi
+            fi
+          fi
+          echo "End-to-end needed: $needed"
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
 
       - name: Install uv
+        if: steps.changes.outputs.needed == 'true'
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
 
       - name: Sync dependencies
+        if: steps.changes.outputs.needed == 'true'
         # The mcp extra: the MCP server is a shipped feature and its tests need the SDK.
         run: uv sync --extra mcp
 
       - name: End-to-end (generated projects and Docker images)
-        run: uv run pytest -q -m e2e
+        if: steps.changes.outputs.needed == 'true'
+        # loadfile: the tests of one file share its generated project or images.
+        run: uv run pytest -q -m e2e -n auto --dist loadfile
