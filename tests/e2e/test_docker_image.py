@@ -8,6 +8,7 @@ is removed afterwards.
 from __future__ import annotations
 
 import json
+import os
 import secrets
 import shutil
 import subprocess
@@ -34,7 +35,7 @@ def _docker_available() -> bool:
 pytestmark = [
     pytest.mark.e2e,
     pytest.mark.skipif(
-        __import__("os").environ.get("OCTAVE_E2E_DOCKER") != "1",
+        os.environ.get("OCTAVE_E2E_DOCKER") != "1",
         reason="set OCTAVE_E2E_DOCKER=1 to run (builds Docker images)",
     ),
     pytest.mark.skipif(not _docker_available(), reason="Docker daemon not available"),
@@ -201,13 +202,6 @@ def test_build_uses_the_lock_file_when_present(
         (root / "uv.lock").unlink(missing_ok=True)
 
 
-def _let_containers_write(root: Path) -> None:
-    """The dev containers run as uid 1000 and write into the mounted project (``uv.lock``,
-    Beat's schedule). Where the files belong to another user, as on a CI runner, the
-    project folder has to be writable for them."""
-    root.chmod(0o777)
-
-
 # Random host ports, so the test does not collide with whatever already runs here.
 _ANY_PORTS = """services:
   web:
@@ -232,7 +226,6 @@ def test_compose_up_reaches_the_database_with_an_unedited_env_file(
     assert run(["uv", "sync"], root).returncode == 0
     before = host_env.read_text(encoding="utf-8")
     (root / "docker-compose.override.yml").write_text(_ANY_PORTS, encoding="utf-8")
-    _let_containers_write(root)
     project = f"{TAG_PREFIX}-up-{secrets.token_hex(4)}"
     password = secrets.token_urlsafe(24)
 
@@ -301,7 +294,6 @@ def test_compose_up_creates_no_virtualenv_in_the_project(tmp_path: Path) -> None
         'services:\n  web:\n    ports: !override ["127.0.0.1::8000"]\n',
         encoding="utf-8",
     )
-    _let_containers_write(root)
     project = f"{TAG_PREFIX}-venv-{secrets.token_hex(4)}"
 
     def compose(*args: str) -> subprocess.CompletedProcess[str]:
@@ -315,3 +307,59 @@ def test_compose_up_creates_no_virtualenv_in_the_project(tmp_path: Path) -> None
         assert not (root / ".venv").exists()
     finally:
         compose("down", "-v", "--rmi", "local", "--remove-orphans")
+
+
+OTHER_UID = 1234  # neither the image's default user nor, usually, whoever runs this
+
+
+def _own(root: Path, owner: str, mode: str = "u+rwX,go+rX") -> None:
+    """Give ``root`` to ``owner`` from a throw-away container, so no sudo is needed."""
+    done = _docker(
+        "run", "--rm", "-v", f"{root}:/x", "alpine",
+        "sh", "-c", f"chown -R {owner} /x && chmod -R {mode} /x",
+    )  # fmt: skip
+    assert done.returncode == 0, done.stderr
+
+
+def test_compose_runs_as_the_owner_of_the_project(tmp_path: Path) -> None:
+    cli(
+        "new", "demo", "-d", "sqlite", "--docker", "--celery", "--no-multitenancy",
+        "--no-frontend", "--path", str(tmp_path),
+    )  # fmt: skip
+    root = tmp_path / "demo"
+    shutil.copy(root / ".env.example", root / ".env")
+    # This project uses SQLite: there is no db service to override.
+    ports = _ANY_PORTS.replace("  db:\n    ports: !reset []\n", "")
+    (root / "docker-compose.override.yml").write_text(ports, encoding="utf-8")
+    project = f"{TAG_PREFIX}-uid-{secrets.token_hex(4)}"
+    me = f"{os.getuid()}:{os.getgid()}"
+
+    def compose(*args: str) -> subprocess.CompletedProcess[str]:
+        return _docker("compose", "-p", project, *args, cwd=root)
+
+    def in_web(code: str) -> str:
+        done = compose("exec", "-T", "web", "uv", "run", "python", "-c", code)
+        assert done.returncode == 0, done.stdout + done.stderr
+        return done.stdout.strip()
+
+    try:
+        _own(root, f"{OTHER_UID}:{OTHER_UID}")
+        up = compose("up", "-d", "--build")
+        assert up.returncode == 0, up.stdout + up.stderr
+        made = compose(
+            "exec", "-T", "web", "uv", "run", "python", "manage.py", "startapp", "probe"
+        )
+        assert made.returncode == 0, made.stdout + made.stderr
+        assert (root / "probe").stat().st_uid == OTHER_UID
+        time.sleep(5)  # a service that cannot write takes a moment to exit
+        running = compose("ps", "--services", "--status", "running").stdout.split()
+        assert {"web", "redis", "worker", "beat"} <= set(running)
+        # The server itself, not only an `exec`: PID 1 of the container.
+        assert f"Uid:\t{OTHER_UID}\t" in in_web("print(open('/proc/1/status').read())")
+
+        # Docker Desktop can show the mount as root's while the default user may write.
+        _own(root, "0:0", mode="a+rwX")
+        assert in_web("import os; print(os.getuid())") == "1000"
+    finally:
+        compose("down", "-v", "--rmi", "local", "--remove-orphans")
+        _own(root, me)
