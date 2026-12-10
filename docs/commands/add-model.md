@@ -79,7 +79,17 @@ Python keywords (`class`, `import`, …) and Django model methods (`save`, `dele
 | `--fields` | Compact comma-separated field specs |
 | `--field` / `-f` | Repeatable field specs (same DSL) |
 | `--path` | Project root |
-| `--force` | Replace existing model + stubs |
+| `--force` | Replace existing model + stubs (not needed for an untouched placeholder, see below) |
+
+## The placeholder of `add`
+
+`add` writes a model with a single `name` field. `add-model` with the same model name replaces it, and its stubs, without `--force` when all of this holds:
+
+- the app has no migration yet;
+- the model is exactly what `add` wrote;
+- its serializer, admin class and viewset are each missing or unchanged.
+
+Layout and quote style do not count as changes; an added or edited line or comment does. Otherwise the command writes nothing and says what stopped it.
 
 ## What it changes
 

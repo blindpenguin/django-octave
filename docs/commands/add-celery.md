@@ -22,7 +22,7 @@ uv run django-octave new myapi -d sqlite --no-docker --no-multitenancy --celery
 - Loads the app from `config/__init__.py`
 - `CELERY_*` settings + Redis URL lines in `.env.example`
 - `celery[redis]` in `pyproject.toml`
-- If `docker-compose.yml` exists: `redis` / `worker` / `beat` services (marker-refreshable with `--force`)
+- If `docker-compose.yml` exists: `redis` / `worker` / `beat` services (marker-refreshable with `--force`). With a `db` service, `worker` and `beat` get `DATABASE_URL` from `.env.example` with the host `db`, and wait for a healthy `db` when it has a health check
 
 ## Runners
 
