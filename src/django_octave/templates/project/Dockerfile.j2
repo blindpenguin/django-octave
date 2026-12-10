@@ -25,16 +25,36 @@ RUN apt-get update \
 {% endif %}
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /usr/local/lib/uv/uv
+
+COPY --chmod=755 <<'SH' /usr/local/bin/uv
+#!/bin/sh
+# Run uv as the owner of the mounted project, so that what it writes is theirs.
+real=/usr/local/lib/uv/uv
+[ "$(id -u)" = 0 ] || exec "$real" "$@"
+uid=$(stat -c %u /app) gid=$(stat -c %g /app)
+if [ "$uid" = 0 ]; then
+    # Docker Desktop can show the mount as root's: use the default user if it can write.
+    setpriv --reuid=1000 --regid=1000 --clear-groups test -w /app && uid=1000 gid=1000
+fi
+exec setpriv --reuid="$uid" --regid="$gid" --clear-groups "$real" "$@"
+SH
 
 RUN useradd --create-home --uid 1000 app && chown app:app /app
 USER app
 
+# The uv wrapper picks the user at run time, and whichever it picks must be able to use
+# and extend the virtualenv and uv's cache. The mode is set in the layer that creates a
+# file: changing it later would store a second copy.
 COPY --chown=app:app pyproject.toml ./
-RUN uv sync --no-install-project
+RUN uv sync --no-install-project && chmod -R a+rwX /home/app
 
 COPY --chown=app:app . .
-RUN uv sync
+RUN uv sync && find /home/app ! -type l ! -perm -o+w -exec chmod a+rwX {} +
+
+# The wrapper starts as root so that it can choose the user.
+ENV HOME=/home/app
+USER root
 
 EXPOSE 8000
 

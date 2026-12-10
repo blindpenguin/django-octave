@@ -468,3 +468,27 @@ def test_only_the_dev_stage_moves_the_virtualenv_out_of_the_project(
         "builder": False,
         "runtime": False,
     }
+
+
+@pytest.mark.parametrize("database", list(DatabaseChoice))
+def test_only_the_dev_stage_runs_uv_as_the_owner_of_the_project(
+    tmp_path: Path, database: DatabaseChoice
+) -> None:
+    ctx = ProjectContext.from_options(
+        _options(tmp_path, database=database, docker=True)
+    )
+
+    render_project(ctx)
+
+    dockerfile = (tmp_path / "sample" / "Dockerfile").read_text(encoding="utf-8")
+    stages = re.split(r"^FROM .+ AS ", dockerfile, flags=re.MULTILINE)[1:]
+    dev, builder, runtime = stages
+    for line in (
+        "COPY --chmod=755 <<'SH' /usr/local/bin/uv\n",
+        "uid=$(stat -c %u /app) gid=$(stat -c %g /app)\n",
+        "RUN uv sync --no-install-project && chmod -R a+rwX /home/app\n",
+        "USER root\n",
+    ):
+        assert line in dev
+        assert line not in builder + runtime
+    assert "USER app\n" in runtime
