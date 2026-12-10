@@ -201,6 +201,13 @@ def test_build_uses_the_lock_file_when_present(
         (root / "uv.lock").unlink(missing_ok=True)
 
 
+def _let_containers_write(root: Path) -> None:
+    """The dev containers run as uid 1000 and write into the mounted project (``uv.lock``,
+    Beat's schedule). Where the files belong to another user, as on a CI runner, the
+    project folder has to be writable for them."""
+    root.chmod(0o777)
+
+
 # Random host ports, so the test does not collide with whatever already runs here.
 _ANY_PORTS = """services:
   web:
@@ -225,6 +232,7 @@ def test_compose_up_reaches_the_database_with_an_unedited_env_file(
     assert run(["uv", "sync"], root).returncode == 0
     before = host_env.read_text(encoding="utf-8")
     (root / "docker-compose.override.yml").write_text(_ANY_PORTS, encoding="utf-8")
+    _let_containers_write(root)
     project = f"{TAG_PREFIX}-up-{secrets.token_hex(4)}"
     password = secrets.token_urlsafe(24)
 
@@ -293,6 +301,7 @@ def test_compose_up_creates_no_virtualenv_in_the_project(tmp_path: Path) -> None
         'services:\n  web:\n    ports: !override ["127.0.0.1::8000"]\n',
         encoding="utf-8",
     )
+    _let_containers_write(root)
     project = f"{TAG_PREFIX}-venv-{secrets.token_hex(4)}"
 
     def compose(*args: str) -> subprocess.CompletedProcess[str]:
