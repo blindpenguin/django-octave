@@ -221,6 +221,9 @@ def test_compose_up_reaches_the_database_with_an_unedited_env_file(
     )  # fmt: skip
     root = tmp_path / "demo"
     shutil.copy(root / ".env.example", root / ".env")
+    host_env = root / ".venv" / "pyvenv.cfg"
+    assert run(["uv", "sync"], root).returncode == 0
+    before = host_env.read_text(encoding="utf-8")
     (root / "docker-compose.override.yml").write_text(_ANY_PORTS, encoding="utf-8")
     project = f"{TAG_PREFIX}-up-{secrets.token_hex(4)}"
     password = secrets.token_urlsafe(24)
@@ -261,8 +264,45 @@ def test_compose_up_reaches_the_database_with_an_unedited_env_file(
                 assert time.monotonic() < deadline, compose("logs", "web").stdout
                 time.sleep(1)
         assert "access" in body
+        assert host_env.read_text(encoding="utf-8") == before  # `up` left it alone
 
+        # The other direction: uv on the host while the stack is up.
+        host = run(["uv", "run", "python", "manage.py", "check"], root)
+        assert host.returncode == 0, host.stdout + host.stderr
+        time.sleep(5)  # a broken environment takes a moment to stop the server
         running = compose("ps", "--services", "--status", "running").stdout.split()
         assert {"web", "db", "redis", "worker", "beat"} <= set(running)
+        with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310
+            assert response.status == 200
+        assert host_env.read_text(encoding="utf-8") == before
+        inside = compose("exec", "-T", "web", "uv", "run", "python", "-c",
+                         "import sys; print(sys.prefix)")  # fmt: skip
+        assert inside.stdout.strip() == "/home/app/.venv", inside.stderr
+    finally:
+        compose("down", "-v", "--rmi", "local", "--remove-orphans")
+
+
+def test_compose_up_creates_no_virtualenv_in_the_project(tmp_path: Path) -> None:
+    cli(
+        "new", "demo", "-d", "sqlite", "--docker", "--no-multitenancy",
+        "--no-frontend", "--path", str(tmp_path),
+    )  # fmt: skip
+    root = tmp_path / "demo"
+    shutil.copy(root / ".env.example", root / ".env")
+    (root / "docker-compose.override.yml").write_text(
+        'services:\n  web:\n    ports: !override ["127.0.0.1::8000"]\n',
+        encoding="utf-8",
+    )
+    project = f"{TAG_PREFIX}-venv-{secrets.token_hex(4)}"
+
+    def compose(*args: str) -> subprocess.CompletedProcess[str]:
+        return _docker("compose", "-p", project, *args, cwd=root)
+
+    try:
+        up = compose("up", "-d", "--build")
+        assert up.returncode == 0, up.stdout + up.stderr
+        done = compose("exec", "-T", "web", "uv", "run", "python", "manage.py", "check")
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert not (root / ".venv").exists()
     finally:
         compose("down", "-v", "--rmi", "local", "--remove-orphans")
