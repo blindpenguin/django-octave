@@ -191,6 +191,7 @@ def test_ci_runs_the_tests_in_parallel_and_cancels_replaced_runs() -> None:
     }
 
     assert "pytest -q -n auto" in runs["test"]
+    assert "pytest -q -m timing" in runs["test"]
     assert "-n auto --dist loadfile" in runs["e2e"]
     assert "refs/tags/" in data["concurrency"]["cancel-in-progress"]
 

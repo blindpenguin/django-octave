@@ -41,7 +41,10 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-markers = ["e2e: generates a real project and runs it (needs network; set OCTAVE_E2E=1)"]
+markers = [
+    "e2e: generates a real project and runs it (needs network; set OCTAVE_E2E=1)",
+    "timing: checks a time limit, so it is skipped in parallel runs",
+]
 
 [tool.ruff]
 target-version = "py314"

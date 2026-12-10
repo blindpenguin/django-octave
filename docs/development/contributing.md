@@ -5,6 +5,7 @@
 ```bash
 uv sync --extra mcp   # the MCP server tests need the SDK; without it they are skipped
 uv run pytest -n auto  # parallel; leave -n out to debug a single test
+uv run pytest -m timing  # time limits; skipped in parallel runs
 uv run ruff check src tests
 uv run ruff format src tests
 ```

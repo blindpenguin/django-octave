@@ -210,9 +210,11 @@ def twenty_app_project(
     return root
 
 
+@pytest.mark.timing
 @pytest.mark.skipif(
-    os.environ.get("OCTAVE_SKIP_TIMING") == "1",
-    reason="timing checks are skipped when OCTAVE_SKIP_TIMING=1",
+    os.environ.get("OCTAVE_SKIP_TIMING") == "1"
+    or "PYTEST_XDIST_WORKER" in os.environ,
+    reason="time limits do not hold in parallel runs, or OCTAVE_SKIP_TIMING=1",
 )
 def test_a_dry_run_on_a_twenty_app_project_stays_within_the_budget(
     twenty_app_project: Path,

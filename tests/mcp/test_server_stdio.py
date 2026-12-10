@@ -183,9 +183,11 @@ async def test_simultaneous_calls_are_all_answered_correctly(root: Path) -> None
     assert all(r.is_error is False for r in results.values())  # type: ignore[attr-defined]
 
 
+@pytest.mark.timing
 @pytest.mark.skipif(
-    os.environ.get("OCTAVE_SKIP_TIMING") == "1",
-    reason="timing checks are skipped when OCTAVE_SKIP_TIMING=1",
+    os.environ.get("OCTAVE_SKIP_TIMING") == "1"
+    or "PYTEST_XDIST_WORKER" in os.environ,
+    reason="time limits do not hold in parallel runs, or OCTAVE_SKIP_TIMING=1",
 )
 @pytest.mark.anyio
 async def test_the_server_is_ready_within_a_second(root: Path) -> None:
