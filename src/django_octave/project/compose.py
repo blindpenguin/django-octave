@@ -33,6 +33,11 @@ def has_db_service(root: Path) -> bool:
     return compose_has_db(text)
 
 
+def database_start_steps(root: Path) -> tuple[str, ...]:
+    """The next step that must come before ``migrate``, if the project needs one."""
+    return ("docker compose up -d db",) if has_db_service(root) else ()
+
+
 def container_database_url(env_file: Path) -> str | None:
     """``DATABASE_URL`` of ``env_file`` as a container reaches it (host ``db``).
 

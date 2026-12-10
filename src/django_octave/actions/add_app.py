@@ -13,6 +13,7 @@ from django_octave.actions.base import (
     arg_field,
     require_arguments,
 )
+from django_octave.project.compose import database_start_steps
 from django_octave.project.detect import detect_project
 from django_octave.project.patch import patch_installed_apps, patch_urls
 from django_octave.rendering.app_context import AppContext
@@ -53,6 +54,7 @@ def run(args: AddAppArgs) -> ActionOutcome:
         next_steps=(
             f"cd {PROJECT_ROOT_TOKEN}",
             f"uv run python manage.py makemigrations {ctx.app_name}",
+            *database_start_steps(project.root),
             "uv run python manage.py migrate",
         ),
     )

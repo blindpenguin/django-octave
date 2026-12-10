@@ -7,10 +7,13 @@ import re
 from pathlib import Path
 
 import pytest
+from typer.testing import CliRunner
 
+from django_octave.cli import app
 from django_octave.options import DatabaseChoice
 from django_octave.prompts.new_project import NewProjectOptions
 from django_octave.rendering.context import ProjectContext
+from django_octave.rendering.next_steps import next_steps_markdown
 from django_octave.rendering.writer import TargetExistsError, render_project
 
 
@@ -388,3 +391,59 @@ def test_render_readme_states_the_default_access_model(
     assert "sets the owner on the server" in readme
     assert "uv audit" in readme
     assert ("(within their tenant)" in readme) is multitenancy
+
+
+@pytest.mark.parametrize("database", list(DatabaseChoice))
+@pytest.mark.parametrize("docker", [True, False])
+def test_next_steps_put_the_database_before_migrate(
+    tmp_path: Path, database: DatabaseChoice, docker: bool
+) -> None:
+    options = NewProjectOptions(
+        name="Demo",
+        path=tmp_path,
+        database=database,
+        docker=docker,
+        multitenancy=False,
+        frontend=False,
+        register=False,
+        crud=False,
+        force=False,
+    )
+
+    text = next_steps_markdown(ProjectContext.from_options(options), "/demo")
+
+    server = database is not DatabaseChoice.SQLITE
+    assert ("docker compose up -d db\n" in text) is (server and docker)
+    assert ("Start your " in text) is (server and not docker)
+    assert ("docker compose exec web uv run python manage.py" in text) is docker
+    if server and docker:
+        assert text.index("up -d db") < text.index("manage.py migrate")
+
+
+@pytest.mark.parametrize(
+    ("database", "docker", "expected"),
+    [
+        (DatabaseChoice.POSTGRES, True, ("docker compose up -d db",)),
+        (DatabaseChoice.POSTGRES, False, ()),
+        (DatabaseChoice.SQLITE, True, ()),
+    ],
+)
+def test_add_names_the_db_service_before_migrate(
+    tmp_path: Path, database: DatabaseChoice, docker: bool, expected: tuple[str, ...]
+) -> None:
+    runner = CliRunner()
+    made = runner.invoke(
+        app,
+        ["new", "demo", "-d", database.value, "--docker" if docker else "--no-docker",
+         "--no-multitenancy", "--no-frontend", "--path", str(tmp_path)],
+    )  # fmt: skip
+    assert made.exit_code == 0, made.output
+    root = tmp_path / "demo"
+
+    added = runner.invoke(app, ["add", "shop", "--path", str(root)])
+    model = runner.invoke(app, ["add-model", "shop", "Item", "--path", str(root)])
+
+    for result in (added, model):
+        assert result.exit_code == 0, result.output
+        steps = [line.strip() for line in result.output.splitlines()]
+        assert [s for s in steps if s.startswith("docker compose")] == list(expected)

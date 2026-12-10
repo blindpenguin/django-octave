@@ -19,6 +19,7 @@ from django_octave.fields.related import resolve_related_names
 from django_octave.models_gen.api_sync import sync_api_stubs
 from django_octave.models_gen.writer import write_model
 from django_octave.naming import validate_app_name, validate_model_name
+from django_octave.project.compose import database_start_steps
 from django_octave.project.detect import detect_project
 
 
@@ -89,6 +90,7 @@ def run(args: AddModelArgs) -> ActionOutcome:
         next_steps=(
             f"cd {PROJECT_ROOT_TOKEN}",
             f"uv run python manage.py makemigrations {app}",
+            *database_start_steps(project.root),
             "uv run python manage.py migrate",
         ),
     )

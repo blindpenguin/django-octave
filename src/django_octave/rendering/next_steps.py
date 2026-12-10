@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
+from django_octave.options import DatabaseChoice
 from django_octave.rendering.context import ProjectContext
+
+_SERVER_NAMES = {
+    DatabaseChoice.POSTGRES: "PostgreSQL",
+    DatabaseChoice.MARIADB: "MariaDB",
+}
 
 
 def next_steps_markdown(ctx: ProjectContext, location: str) -> str:
@@ -11,6 +17,21 @@ def next_steps_markdown(ctx: ProjectContext, location: str) -> str:
     ``location`` is the project directory as it should read (the action passes the
     ``{project_root}`` placeholder, so a dry run never shows its scratch path).
     """
+    server = _SERVER_NAMES.get(ctx.database)
+    setup = ["cp .env.example .env"]
+    intro = "Copy env and migrate:"
+    if server and ctx.use_docker:
+        intro = "Copy env, start the database and migrate:"
+        setup.append("docker compose up -d db")
+    elif server:
+        intro = (
+            f"Start your {server} server (see `DATABASE_URL` in `.env.example`), "
+            "then copy env and migrate:"
+        )
+    setup += [
+        "uv run python manage.py migrate",
+        "uv run python manage.py createsuperuser",
+    ]
     lines = [
         f"Location: `{location}`",
         "",
@@ -18,9 +39,9 @@ def next_steps_markdown(ctx: ProjectContext, location: str) -> str:
         "",
         f"```bash\ncd {location}\nuv sync\n```",
         "",
-        "Copy env and migrate:",
+        intro,
         "",
-        "```bash\ncp .env.example .env\nuv run python manage.py migrate\nuv run python manage.py createsuperuser\n```",
+        "```bash\n" + "\n".join(setup) + "\n```",
         "",
     ]
     if ctx.use_docker:
@@ -29,6 +50,11 @@ def next_steps_markdown(ctx: ProjectContext, location: str) -> str:
                 "### Docker (dev)",
                 "",
                 "```bash\ndocker compose up --build\n```",
+                "",
+                "Run management commands in the `web` container, from a second terminal:",
+                "",
+                "```bash\ndocker compose exec web uv run python manage.py migrate\n"
+                "docker compose exec web uv run python manage.py createsuperuser\n```",
                 "",
                 "### Docker (prod-oriented)",
                 "",

@@ -13,11 +13,18 @@ Opinionated Django REST API generated with [django-octave](https://github.com/).
 {% endif %}
 
 ## Quick start
+{% if not is_sqlite and not use_docker %}
+
+You need a running {{ "PostgreSQL" if is_postgres else "MariaDB" }} server: see `DATABASE_URL` in `.env`.
+{% endif %}
 
 ```bash
 uv sync
 cp .env.example .env
 # edit .env — set DJANGO_SECRET_KEY (prod settings reject the placeholder)
+{% if include_db_service %}
+docker compose up -d db
+{% endif %}
 uv run python manage.py migrate
 uv run python manage.py createsuperuser
 ```
@@ -45,6 +52,18 @@ uv run python manage.py runserver
 ```bash
 docker compose up --build
 ```
+
+Run management commands in the `web` container, from a second terminal:
+
+```bash
+docker compose exec web uv run python manage.py migrate
+docker compose exec web uv run python manage.py createsuperuser
+```
+{% if include_db_service %}
+
+Inside Compose the database host is `db`: `docker-compose.yml` sets `DATABASE_URL` for the
+containers, and `.env` keeps `localhost` for commands run on your machine.
+{% endif %}
 
 ### Docker (prod-oriented)
 
