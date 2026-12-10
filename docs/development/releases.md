@@ -57,9 +57,8 @@ One-time: repo **Settings → Pages → Source: GitHub Actions**.
 
 Edit docs on `master` as usual; they go live with the **next** release. The deploy starts from the end of the Release workflow, because a release created with `GITHUB_TOKEN` does not start other workflows (so a `release: published` trigger never fires). It needs no personal access token.
 
-!!! note "Not yet seen on a real release"
-    The hand-off between the two workflows is covered by structure tests and by running the tag check locally, but it has not run on a real release yet. After the next release, open the **Docs** run list: there should be a run started by `workflow_run` with `resolve`, `build` and `deploy` all green, and <https://blindpenguin.github.io/django-octave/> should show the new pages. If it did not run, deploy by hand and look at the run:
+To redeploy by hand:
 
-    ```bash
-    gh workflow run Docs -f tag=v0.4.0   # use the release tag
-    ```
+```bash
+gh workflow run Docs -f tag=v0.5.0   # use the release tag
+```
