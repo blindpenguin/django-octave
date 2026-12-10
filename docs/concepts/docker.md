@@ -45,6 +45,17 @@ docker compose exec web uv run python manage.py migrate
 docker compose exec web uv run python manage.py createsuperuser
 ```
 
+## Two virtualenvs
+
+| Environment | Used by | Built for |
+|-------------|---------|-----------|
+| `.venv` in the project folder | your machine (`uv run`, `scripts/dev.py`, your editor) | your Python |
+| `/home/app/.venv` in the image | the development containers | the image's Python |
+
+The project is mounted into the containers, so the `dev` stage sets `UV_PROJECT_ENVIRONMENT` to keep their environment outside it. You can run `uv` on your machine while the stack is up.
+
+After adding a dependency, `docker compose restart web` (and `worker`, `beat`) installs it. `docker compose up --build` puts it into the image; until then, recreating the containers (`down`, then `up`) installs it again.
+
 ## The database URL
 
 With PostgreSQL or MariaDB, the same database has two addresses:
@@ -93,6 +104,17 @@ Keep the entries a service already has under `environment:` and `depends_on:`; i
 ```
 
 **Start script.** Replace `scripts/dev.py` with the one of a freshly generated project, so that it starts `db` when needed.
+
+**Virtualenv.** If the containers and your machine keep rebuilding `.venv` (or `web` exits when you run `uv`), add the variable to the `dev` stage of the `Dockerfile`:
+
+```dockerfile
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/home/app/.venv
+```
+
+Then run `docker compose up --build`, and `uv sync` once on your machine.
 
 **Login redirect (frontend).** Take `frontend/src/api/client.ts` and `frontend/src/main.ts` from a freshly generated project with the same multitenancy choice, and merge your own changes back in. Per-page handling of `401` can then be removed.
 
