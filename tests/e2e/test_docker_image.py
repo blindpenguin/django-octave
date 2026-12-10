@@ -7,6 +7,7 @@ is removed afterwards.
 
 from __future__ import annotations
 
+import json
 import secrets
 import shutil
 import subprocess
@@ -198,3 +199,70 @@ def test_build_uses_the_lock_file_when_present(
     finally:
         _docker("rmi", "-f", tag)
         (root / "uv.lock").unlink(missing_ok=True)
+
+
+# Random host ports, so the test does not collide with whatever already runs here.
+_ANY_PORTS = """services:
+  web:
+    ports: !override ["127.0.0.1::8000"]
+  db:
+    ports: !reset []
+  redis:
+    ports: !reset []
+"""
+
+
+def test_compose_up_reaches_the_database_with_an_unedited_env_file(
+    tmp_path: Path,
+) -> None:
+    cli(
+        "new", "demo", "-d", "postgres", "--docker", "--celery", "--no-multitenancy",
+        "--no-frontend", "--path", str(tmp_path),
+    )  # fmt: skip
+    root = tmp_path / "demo"
+    shutil.copy(root / ".env.example", root / ".env")
+    (root / "docker-compose.override.yml").write_text(_ANY_PORTS, encoding="utf-8")
+    project = f"{TAG_PREFIX}-up-{secrets.token_hex(4)}"
+    password = secrets.token_urlsafe(24)
+
+    def compose(*args: str) -> subprocess.CompletedProcess[str]:
+        return _docker("compose", "-p", project, *args, cwd=root)
+
+    try:
+        up = compose("up", "-d", "--build")
+        assert up.returncode == 0, up.stdout + up.stderr
+        manage = ("exec", "-T", "web", "uv", "run", "python", "manage.py")
+        migrated = compose(*manage, "migrate", "--noinput")
+        assert migrated.returncode == 0, migrated.stdout + migrated.stderr
+        made = compose(
+            "exec", "-T", "-e", f"DJANGO_SUPERUSER_PASSWORD={password}", "web",
+            "uv", "run", "python", "manage.py", "createsuperuser", "--noinput",
+            "--email", "admin@example.com",
+        )  # fmt: skip
+        assert made.returncode == 0, made.stdout + made.stderr
+
+        port = compose("port", "web", "8000").stdout.strip().rsplit(":", 1)[-1]
+        request = urllib.request.Request(  # noqa: S310
+            f"http://127.0.0.1:{port}/api/auth/token/",
+            data=json.dumps(
+                {"email": "admin@example.com", "password": password}
+            ).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        deadline = time.monotonic() + 120
+        while True:
+            try:
+                with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310
+                    body = json.loads(response.read())
+                break
+            except urllib.error.HTTPError:
+                raise
+            except OSError:
+                assert time.monotonic() < deadline, compose("logs", "web").stdout
+                time.sleep(1)
+        assert "access" in body
+
+        running = compose("ps", "--services", "--status", "running").stdout.split()
+        assert {"web", "db", "redis", "worker", "beat"} <= set(running)
+    finally:
+        compose("down", "-v", "--rmi", "local", "--remove-orphans")
