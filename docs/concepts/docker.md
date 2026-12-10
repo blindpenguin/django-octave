@@ -56,6 +56,20 @@ The project is mounted into the containers, so the `dev` stage sets `UV_PROJECT_
 
 After adding a dependency, `docker compose restart web` (and `worker`, `beat`) installs it. `docker compose up --build` puts it into the image; until then, recreating the containers (`down`, then `up`) installs it again.
 
+## Which user the containers use
+
+The containers write into the mounted project: `uv.lock`, migrations, Beat's schedule. So that those files are yours whatever your user ID is, `uv` in the `dev` stage is a small wrapper that runs as **the owner of the project folder**. There is nothing to set.
+
+If the folder is shown as owned by `root`, which Docker Desktop can do, the wrapper uses user 1000 when that user can write there, and stays `root` otherwise.
+
+Run commands in a container through `uv run`:
+
+```bash
+docker compose exec web uv run python manage.py makemigrations
+```
+
+A shell or `python` started with `docker compose exec` without `uv` runs as `root`, and files it creates belong to `root`. The production image is not affected: it runs as user `app`.
+
 ## The database URL
 
 With PostgreSQL or MariaDB, the same database has two addresses:
@@ -115,6 +129,40 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 ```
 
 Then run `docker compose up --build`, and `uv sync` once on your machine.
+
+**Container user.** If `web`, `worker` or `beat` exit with "Permission denied" on Linux, change the `dev` stage of the `Dockerfile`, then run `docker compose up --build`. Replace the line that copies `uv` into `/usr/local/bin/uv` with:
+
+```dockerfile
+COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /usr/local/lib/uv/uv
+
+COPY --chmod=755 <<'SH' /usr/local/bin/uv
+#!/bin/sh
+# Run uv as the owner of the mounted project, so that what it writes is theirs.
+real=/usr/local/lib/uv/uv
+[ "$(id -u)" = 0 ] || exec "$real" "$@"
+uid=$(stat -c %u /app) gid=$(stat -c %g /app)
+if [ "$uid" = 0 ]; then
+    # Docker Desktop can show the mount as root's: use the default user if it can write.
+    setpriv --reuid=1000 --regid=1000 --clear-groups test -w /app && uid=1000 gid=1000
+fi
+exec setpriv --reuid="$uid" --regid="$gid" --clear-groups "$real" "$@"
+SH
+```
+
+Replace everything from `COPY --chown=app:app pyproject.toml ./` up to `EXPOSE 8000` with:
+
+```dockerfile
+COPY --chown=app:app pyproject.toml ./
+RUN uv sync --no-install-project && chmod -R a+rwX /home/app
+
+COPY --chown=app:app . .
+RUN uv sync && find /home/app ! -type l ! -perm -o+w -exec chmod a+rwX {} +
+
+ENV HOME=/home/app
+USER root
+```
+
+This needs the virtualenv change above.
 
 **Login redirect (frontend).** Take `frontend/src/api/client.ts` and `frontend/src/main.ts` from a freshly generated project with the same multitenancy choice, and merge your own changes back in. Per-page handling of `401` can then be removed.
 
