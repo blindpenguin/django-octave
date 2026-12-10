@@ -61,12 +61,19 @@ def _project(
     return root
 
 
-def _plan(root: Path, *argv: str, tools: tuple[str, ...] = ("pnpm", "node"), free=True):
+def _plan(
+    root: Path,
+    *argv: str,
+    tools: tuple[str, ...] = ("pnpm", "node", "docker"),
+    free: bool = True,
+    db_up: bool = False,
+):
     return dev.plan(
         root,
         dev.parse_args(list(argv)),
         which=lambda name: f"/bin/{name}" if name in tools else None,
         port_free=lambda _port: free,
+        db_answers=lambda _host, _port: db_up,
         python="python",
     )
 
@@ -149,6 +156,106 @@ def test_setup_never_creates_a_superuser_or_migrations(tmp_path: Path) -> None:
 
     argvs = [" ".join(s.argv) for s in plan.steps if s.argv]
     assert all("createsuperuser" not in a and "makemigrations" not in a for a in argvs)
+
+
+# --- the database ----------------------------------------------------------------
+
+DB_STEP = "start the db service"
+
+
+def _with_db(tmp_path: Path, url: str, *, compose: bool = True, **options) -> Path:
+    root = _project(tmp_path, **options)
+    with (root / ".env.example").open("a", encoding="utf-8") as example:
+        example.write(f"DATABASE_URL={url}\n")
+    if compose:
+        (root / "docker-compose.yml").write_text(
+            "services:\n  web:\n    build: .\n  db:\n    image: postgres\n",
+            encoding="utf-8",
+        )
+    return root
+
+
+LOCAL_URL = "postgres://postgres:s3cret@localhost:5432/proj"
+
+
+def _step_names(plan) -> list[str]:
+    return [s.name for s in plan.steps]
+
+
+def test_the_db_service_is_started_before_the_migrations(tmp_path: Path) -> None:
+    plan = _plan(_with_db(tmp_path, LOCAL_URL, env=False))
+
+    assert _step_names(plan) == [
+        "create .env from .env.example",
+        DB_STEP,
+        "apply migrations",
+    ]
+    assert plan.steps[1].argv == ["docker", "compose", "up", "-d", "--wait", "db"]
+    assert plan.steps[1].hint
+    assert any("keeps running" in n for n in plan.notes)
+    assert "s3cret" not in repr(plan)
+
+
+@pytest.mark.parametrize(
+    ("url", "compose", "argv", "db_up"),
+    [
+        pytest.param(LOCAL_URL, True, (), True, id="already-running"),
+        pytest.param(LOCAL_URL, False, (), False, id="no-db-service"),
+        pytest.param(LOCAL_URL, True, ("--no-setup",), False, id="no-setup"),
+        pytest.param(LOCAL_URL, True, ("--frontend-only",), False, id="frontend-only"),
+        pytest.param(
+            "postgres://u:p@db.example.com:5432/x", True, (), False, id="remote"
+        ),
+        pytest.param("sqlite:///db.sqlite3", True, (), False, id="sqlite"),
+    ],
+)
+def test_no_container_is_started_when_it_is_not_needed(
+    tmp_path: Path, url: str, compose: bool, argv: tuple[str, ...], db_up: bool
+) -> None:
+    root = _with_db(tmp_path, url, compose=compose, frontend=True, node_modules=True)
+
+    plan = _plan(root, *argv, db_up=db_up)
+
+    assert DB_STEP not in _step_names(plan)
+    assert plan.problems == []
+
+
+def test_a_missing_docker_stops_before_the_migrations(tmp_path: Path) -> None:
+    plan = _plan(_with_db(tmp_path, LOCAL_URL), tools=())
+
+    assert any("docker was not found" in p for p in plan.problems)
+    assert "s3cret" not in repr(plan)
+
+
+def test_the_compose_host_name_in_env_is_explained(tmp_path: Path) -> None:
+    root = _with_db(tmp_path, LOCAL_URL)
+    (root / ".env").write_text(
+        "DATABASE_URL=postgres://postgres:s3cret@db:5432/proj\n", encoding="utf-8"
+    )
+
+    plan = _plan(root)
+
+    assert any("localhost" in p for p in plan.problems)
+    assert "s3cret" not in repr(plan)
+
+
+def test_applying_migrations_names_the_superuser_command(tmp_path: Path) -> None:
+    plan = _plan(_project(tmp_path))
+
+    assert any("createsuperuser" in n for n in plan.notes)
+    without_setup = _plan(tmp_path / "proj", "--no-setup").notes
+    assert not any("createsuperuser" in n for n in without_setup)
+
+
+def test_a_failed_step_prints_its_hint(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    step = dev.Step(
+        "boom", [sys.executable, "-c", "raise SystemExit(3)"], tmp_path, hint="Do X."
+    )
+
+    assert dev.run_setup([step]) == 3
+    assert "Do X." in capsys.readouterr().err
 
 
 # --- missing tools, ports --------------------------------------------------------

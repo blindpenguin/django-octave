@@ -4,14 +4,16 @@
     uv run python scripts/dev.py
 
 On the first run it also does the setup that is missing: it copies .env.example to .env,
-applies migrations and installs the frontend packages. It never creates a superuser,
-generates migrations or edits source files. Unix only; standard library only.
+starts the Compose database when nothing answers on its local port, applies migrations
+and installs the frontend packages. It never creates a superuser, generates migrations or
+edits source files. Unix only; standard library only.
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import signal
 import socket
@@ -20,6 +22,7 @@ import sys
 import threading
 import time
 import tomllib
+import urllib.parse
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -28,6 +31,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_PORT = 8000
 DEFAULT_FRONTEND_PORT = 5173
 STOP_TIMEOUT = 5.0
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
+DB_PORTS = {"postgres": 5432, "postgresql": 5432, "mysql": 3306}
 
 
 @dataclass(frozen=True)
@@ -38,6 +43,7 @@ class Step:
     argv: Sequence[str] | None = None
     cwd: Path = ROOT
     copy: tuple[Path, Path] | None = None
+    hint: str = ""  # printed when the step fails
 
 
 @dataclass(frozen=True)
@@ -94,6 +100,14 @@ def port_is_free(port: int) -> bool:
     return True
 
 
+def port_answers(host: str, port: int) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=1):
+            return True
+    except OSError:
+        return False
+
+
 def read_env_value(path: Path, key: str) -> str | None:
     """The value of ``key`` in a dotenv file, or None. Values are never printed."""
     try:
@@ -127,12 +141,75 @@ def package_manager(frontend: Path) -> str:
     return "pnpm"
 
 
+def compose_has_db(root: Path) -> bool:
+    try:
+        text = (root / "docker-compose.yml").read_text(encoding="utf-8")
+    except OSError:
+        return False
+    return re.search(r"^  db:[ \t]*(#.*)?$", text, re.MULTILINE) is not None
+
+
+def database_address(url: str) -> tuple[str, int] | None:
+    """Host and port of a server database URL, or None. The URL is never printed."""
+    try:
+        parts = urllib.parse.urlsplit(url.strip().strip("\"'"))
+        port = parts.port or DB_PORTS.get(parts.scheme)
+    except ValueError:
+        return None
+    if not parts.hostname or port is None:
+        return None
+    return parts.hostname, port
+
+
+def plan_database(
+    result: Plan,
+    root: Path,
+    url: str | None,
+    *,
+    which: Callable[[str], str | None],
+    db_answers: Callable[[str, int], bool],
+) -> None:
+    """Add the step that starts the ``db`` service, when this machine needs it."""
+    address = database_address(url or "")
+    if address is None or not compose_has_db(root):
+        return
+    host, port = address
+    if host == "db":
+        result.problems.append(
+            "DATABASE_URL points at the host 'db', which only resolves inside Compose. "
+            "Set the host to localhost in .env; docker-compose.yml gives the containers "
+            "their own URL."
+        )
+        return
+    if host not in LOCAL_HOSTS or db_answers(host, port):
+        return
+    hint = "Start Docker, or run your own database on the port in DATABASE_URL."
+    if which("docker") is None:
+        result.problems.append(
+            f"No database answers on port {port} and docker was not found. {hint}"
+        )
+        return
+    result.steps.append(
+        Step(
+            "start the db service",
+            ["docker", "compose", "up", "-d", "--wait", "db"],
+            root,
+            hint=hint,
+        )
+    )
+    result.notes.append(
+        "The db container keeps running after this script; "
+        "`docker compose stop db` stops it."
+    )
+
+
 def plan(
     root: Path,
     options: argparse.Namespace,
     *,
     which: Callable[[str], str | None] = shutil.which,
     port_free: Callable[[int], bool] = port_is_free,
+    db_answers: Callable[[str, int], bool] = port_answers,
     python: str = sys.executable,
 ) -> Plan:
     """Decide what to set up and which servers to run. Reads files; starts nothing."""
@@ -175,8 +252,17 @@ def plan(
                 "production settings reject the placeholder DJANGO_SECRET_KEY."
             )
         if want_backend:
+            url = (
+                os.environ.get("DATABASE_URL")
+                or read_env_value(env_file, "DATABASE_URL")
+                or read_env_value(example, "DATABASE_URL")
+            )
+            plan_database(result, root, url, which=which, db_answers=db_answers)
             result.steps.append(
                 Step("apply migrations", [python, "manage.py", "migrate", "--noinput"])
+            )
+            result.notes.append(
+                "To create an admin account: uv run python manage.py createsuperuser"
             )
         if want_frontend and not (frontend / "node_modules").is_dir():
             result.steps.append(
@@ -259,6 +345,8 @@ def run_setup(steps: Sequence[Step]) -> int:
             print(
                 f"Setup step failed ({step.name}): exit code {code}.", file=sys.stderr
             )
+            if step.hint:
+                print(step.hint, file=sys.stderr)
             return code or 1
     return 0
 
