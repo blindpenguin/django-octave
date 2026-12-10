@@ -6,6 +6,69 @@ Every release, newest first, written from the commit messages. The same notes ar
 attached to each [GitHub Release](https://github.com/blindpenguin/django-octave/releases).
 Breaking changes are listed first under each version.
 
+## 0.5.0 — 2026-12-10
+
+### Features
+- **add-model:** replace an untouched placeholder without --force
+- **doctor:** add a read-only check of a project's structure
+- **new:** set up AI coding agents with --agent
+- **frontend:** add a tenant picker to the SPA of multitenancy projects
+- **frontend:** open a model's create and edit form in a dialog with --form-mode modal
+- **frontend:** translate the generated frontend with vue-i18n and --locale
+- **frontend:** add search, filters, sorting and paging to generated lists
+- **api:** page lists and allow the in lookup on filtered foreign keys
+- **project:** generate scripts/dev.py to start the API and frontend
+- **frontend:** generate a shared CRUD library and thin per-model pages
+- **agents:** tell agents to run Python through uv
+- **agent-install:** install the skill and MCP config for eight agents
+- **mcp:** add an MCP server and agent-schema for AI agents
+- **generators:** run every generator as an action with --dry-run
+
+### Fixes
+- **docker:** run the dev containers as the owner of the project
+- **docker:** keep the containers' virtualenv out of the project folder
+- **frontend:** describe the register endpoint in the schema
+- **new:** show how to start the database and run commands
+- **dev:** start the db service before applying migrations
+- **frontend:** go to login when the session is no longer valid
+- **celery:** point worker and beat at the db service
+- **docker:** give the web container a database URL that reaches db
+- **project:** treat a port in TIME_WAIT as free in the start script
+- **frontend:** drop an unused import that failed the generated typecheck
+
+### Documentation
+- **roadmap:** name 0.5.0 as the current package
+- **spec:** add the dev-container-user spec
+- **docker:** explain which user the dev containers run as
+- **spec:** add the separate-container-venv spec
+- **docker:** explain the host and container virtualenvs
+- **spec:** add the first-app-friction spec
+- **docker:** document the database fixes and manual upgrade steps
+- **spec:** add the shared-jinja-environment spec
+- **spec:** add the test-gen-templates spec and close audit item 6
+- **spec:** add the project-doctor spec
+- **doctor:** document the doctor command and close roadmap item 7
+- **spec:** add the new-agent-setup spec
+- **spec:** add the docs-deploy-after-release spec
+- **spec:** add the spa-tenant-picker spec
+- **multitenancy:** document the SPA tenant picker and close roadmap item 10
+- **roadmap:** add a VS Code extension idea
+- **frontend:** document forms in a dialog and close the frontend foundation items
+- **spec:** add the frontend-modal-forms spec
+- **frontend:** document translation and close the frontend-i18n spec
+- **spec:** add the frontend-i18n spec
+- **frontend:** document the list page and close the filters spec
+- **spec:** add the frontend-filters spec
+- **project:** document the start script and mark dev-start done
+- **spec:** add the dev-start spec
+- **frontend:** document the shared library and mark frontend-shared-lib done
+- **spec:** add the frontend-shared-lib spec and roadmap items 16 and 17
+- **roadmap:** note an agent-setup question in new
+- **roadmap:** tie PyPI publishing to the agent setup
+- **agents:** record the uvx check in Vibe and that the package is not on PyPI
+- **release:** add a generated release history page
+- **agents:** document agent integration and record client checks
+
 ## 0.4.0 — 2026-11-27
 
 ### Features
